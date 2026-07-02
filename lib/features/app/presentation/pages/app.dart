@@ -21,6 +21,8 @@ class App extends StatelessWidget {
     return ScreenUtilInit(
       useInheritedMediaQuery: true,
       designSize: designSize,
+      minTextAdapt: true,
+      splitScreenMode: true,
       builder: (context, child) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: FocusManager.instance.primaryFocus?.unfocus,

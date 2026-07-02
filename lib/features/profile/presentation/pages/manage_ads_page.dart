@@ -1,6 +1,7 @@
-import 'dart:io';
+import 'dart:io' show File;
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
@@ -21,7 +22,7 @@ class ManageAdsPage extends StatefulWidget {
 class _ManageAdsPageState extends State<ManageAdsPage> {
   final _picker = ImagePicker();
   final _linkController = TextEditingController();
-  File? _selectedFile;
+  XFile? _selectedFile;
   DateTime? _startAt;
   DateTime? _endAt;
 
@@ -73,7 +74,7 @@ class _ManageAdsPageState extends State<ManageAdsPage> {
     final x =
         await _picker.pickImage(source: ImageSource.gallery, imageQuality: 90);
     if (x == null) return;
-    setState(() => _selectedFile = File(x.path));
+    setState(() => _selectedFile = x);
   }
 
   Future<void> _pickStartDate() async {
@@ -481,12 +482,19 @@ class _ManageAdsPageState extends State<ManageAdsPage> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12.r),
-                    child: Image.file(
-                      _selectedFile!,
-                      height: 150.h,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    ),
+                    child: kIsWeb
+                        ? Image.network(
+                            _selectedFile!.path,
+                            height: 150.h,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          )
+                        : Image.file(
+                            File(_selectedFile!.path),
+                            height: 150.h,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
                   ),
                   Positioned(
                     top: 8.h,

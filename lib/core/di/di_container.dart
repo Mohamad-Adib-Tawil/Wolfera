@@ -6,7 +6,6 @@ import 'package:injectable/injectable.dart';
 import 'package:wolfera/common/constants/route.dart';
 import 'package:logger/logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../network/log_interceptor.dart';
 import 'di_container.config.dart';
 
 final GetIt _getIt = GetIt.I;
@@ -43,8 +42,6 @@ abstract class AppModule {
 
   @lazySingleton
   Dio dio(BaseOptions option, Logger logger) {
-    final dio = Dio(option);
-    dio.interceptors.add(LoggerInterceptor());
-    return dio;
+    return Dio(option);
   }
 }

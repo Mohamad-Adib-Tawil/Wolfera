@@ -1,5 +1,6 @@
-import 'dart:io';
+import 'dart:io' show Platform;
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wolfera/core/config/routing/router_config.dart';
@@ -426,7 +427,7 @@ class GRouter {
 
   static Page<dynamic> _builderPage<T>(
       {required Widget child, required GoRouterState state}) {
-    if (Platform.isIOS) {
+    if (!kIsWeb && Platform.isIOS) {
       return CupertinoPage<T>(child: child, key: state.pageKey);
     } else {
       return MaterialPage<T>(child: child, key: state.pageKey);

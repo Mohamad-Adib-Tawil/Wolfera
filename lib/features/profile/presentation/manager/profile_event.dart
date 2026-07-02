@@ -5,7 +5,7 @@ class ProfileEvent {}
 class UpdateProfile extends ProfileEvent {}
 
 class ChangeProfileImage extends ProfileEvent {
-  final File? file;
+  final XFile? file;
 
   ChangeProfileImage({required this.file});
 }

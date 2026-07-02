@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:image_picker/image_picker.dart';
 import 'package:injectable/injectable.dart';
 import 'package:wolfera/core/api/result.dart';
 import 'package:wolfera/core/use_case/use_case.dart';
@@ -46,7 +45,7 @@ class SellMyCarParams {
   final String carDescription;
   final String carPrice;
   final String carLocation;
-  final List<File?> carImages;
+  final List<XFile?> carImages;
   final String? warranty;
   final DateTime? createAt;
   final DateTime? updateAt;

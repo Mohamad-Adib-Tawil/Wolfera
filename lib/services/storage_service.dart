@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-// import 'package:path/path.dart' as path; // Commented out - not in dependencies
 import 'package:uuid/uuid.dart';
 import 'package:wolfera/services/nsfw_moderation_service.dart';
 
@@ -25,7 +26,9 @@ class StorageService {
       Uint8List fileBytes;
       String fileName = 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
       
-      if (imageFile is File) {
+      if (imageFile is XFile) {
+        fileBytes = await imageFile.readAsBytes();
+      } else if (imageFile is File) {
         fileBytes = await imageFile.readAsBytes();
       } else if (imageFile is Uint8List) {
         fileBytes = imageFile;
@@ -99,11 +102,11 @@ class StorageService {
       String fileName = customFileName ??
           'car_${DateTime.now().millisecondsSinceEpoch}_${_uuid.v4().substring(0, 8)}.jpg';
       
-      if (imageFile is File) {
+      if (imageFile is XFile) {
         fileBytes = await imageFile.readAsBytes();
-        // Use original extension if available
+      } else if (imageFile is File) {
+        fileBytes = await imageFile.readAsBytes();
         if (customFileName == null) {
-          // Force .jpg to align with our UI conversion
           fileName = 'car_${DateTime.now().millisecondsSinceEpoch}_${_uuid.v4().substring(0, 8)}.jpg';
         }
       } else if (imageFile is Uint8List) {
@@ -186,9 +189,16 @@ class StorageService {
       String fileName = customFileName ?? 
           'attachment_${DateTime.now().millisecondsSinceEpoch}_${_uuid.v4().substring(0, 8)}';
       
-      if (attachmentFile is File) {
+      if (attachmentFile is XFile) {
         fileBytes = await attachmentFile.readAsBytes();
-        // Use original extension if available
+        if (customFileName == null) {
+          final ext = attachmentFile.path.split('.').last;
+          if (ext.isNotEmpty && ext.length <= 5) {
+            fileName = 'attachment_${DateTime.now().millisecondsSinceEpoch}_${_uuid.v4().substring(0, 8)}.$ext';
+          }
+        }
+      } else if (attachmentFile is File) {
+        fileBytes = await attachmentFile.readAsBytes();
         if (customFileName == null) {
           final ext = attachmentFile.path.split('.').last;
           if (ext.isNotEmpty) {
@@ -344,10 +354,11 @@ class StorageService {
     return Supabase.instance.client.auth.currentUser?.id;
   }
 
-  /// Validate file size (max 10MB by default)
+  /// Validate file size (max 10MB by default) — only works on non-web platforms.
   static bool isFileSizeValid(File file, {int maxSizeInMB = 10}) {
+    if (kIsWeb) return true; // Cannot check sync on web; rely on isByteSizeValid
     final fileSize = file.lengthSync();
-    final maxSize = maxSizeInMB * 1024 * 1024; // Convert MB to bytes
+    final maxSize = maxSizeInMB * 1024 * 1024;
     return fileSize <= maxSize;
   }
 

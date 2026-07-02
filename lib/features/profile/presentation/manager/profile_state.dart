@@ -10,7 +10,7 @@ class ProfileState extends Equatable {
   }) : selectedCountry = selectedCountry ?? AuthBloc.initCountry;
 
   final BlocStatus updateProfileStatus;
-  final File? selectedFile;
+  final XFile? selectedFile;
   final String? phone;
 
   final Country selectedCountry;
@@ -20,7 +20,7 @@ class ProfileState extends Equatable {
       [updateProfileStatus, selectedFile, selectedCountry, phone];
   ProfileState copyWith({
     BlocStatus? updateProfileStatus,
-    Nullable<File?>? selectedFile,
+    Nullable<XFile?>? selectedFile,
     final String? phone,
     Nullable<Country?>? selectedCountry,
   }) =>

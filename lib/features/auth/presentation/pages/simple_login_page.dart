@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:wolfera/services/supabase_service.dart';
 import 'dart:io' show Platform;
@@ -25,7 +26,7 @@ class _SimpleLoginPageState extends State<SimpleLoginPage> {
   }
 
   Future<void> _signInWithApple() async {
-    if (!Platform.isIOS) return;
+    if (kIsWeb || !Platform.isIOS) return;
     setState(() => _isLoading = true);
 
     try {
@@ -281,7 +282,7 @@ class _SimpleLoginPageState extends State<SimpleLoginPage> {
                     ),
                   ),
                 ),
-                if (Platform.isIOS) ...[
+                if (!kIsWeb && Platform.isIOS) ...[
                   const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,

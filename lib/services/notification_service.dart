@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:io';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:permission_handler/permission_handler.dart'
+    if (dart.library.js_interop) 'package:wolfera/core/stubs/permission_stub.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wolfera/core/config/routing/router.dart';
@@ -45,6 +46,7 @@ class NotificationService {
   static bool _isArabic(String lang) => lang == 'ar';
 
   static Future<void> initializePlatformNotifications() async {
+    if (kIsWeb) return; // Local notifications not supported on web
     // Use a valid Android resource for the small icon. The default launcher icon
     // exists in all Flutter templates under @mipmap/ic_launcher.
     const AndroidInitializationSettings initializationSettingsAndroid =
@@ -96,6 +98,7 @@ class NotificationService {
 
   /// Requests notification permission on Android 13+ and iOS.
   static Future<void> requestNotificationPermissionsIfNeeded() async {
+    if (kIsWeb) return;
     try {
       if (Platform.isAndroid) {
         // Android 13+ requires runtime permission; on older versions it's a no-op
@@ -158,9 +161,10 @@ class NotificationService {
     required String body,
     required String payload,
   }) async {
+    if (kIsWeb) return; // Local notifications not supported on web
     // iOS simulator often does not show system banners reliably while app is foregrounded.
     // Show an in-app fallback banner in debug mode for easier testing.
-    if (Platform.isIOS && kDebugMode) {
+    if (!kIsWeb && Platform.isIOS && kDebugMode) {
       _showInAppBanner(title: title, body: body);
     }
 

@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import 'package:wolfera/core/utils/firebase_storage_helper.dart';
@@ -37,7 +36,7 @@ class AdsService {
 
   // Admin: create new ad with image upload and duration
   static Future<Map<String, dynamic>> createAd({
-    required File file,
+    required XFile file,
     required DateTime startAt,
     required DateTime endAt,
     String? linkUrl,

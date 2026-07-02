@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:equatable/equatable.dart';
 import 'package:wolfera/services/supabase_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -316,14 +316,14 @@ class MyCarsBloc extends Bloc<MyCarsEvent, MyCarsState> {
         // regionOrCity stored in 'carLocation' (legacy mapping)
         carLocation: descriptionSectionForm.control(kFromRegionOrCity).value as String? ?? '',
         carImages: [
-          imagesSectionForm.control(kFromCarImageFullRight).value as File?,
-          imagesSectionForm.control(kFromCarImageFullLeft).value as File?,
-          imagesSectionForm.control(kFromCarImageRear).value as File?,
-          imagesSectionForm.control(kFromCarImageFront).value as File?,
-          imagesSectionForm.control(kFromCarImageDashboard).value as File?,
+          imagesSectionForm.control(kFromCarImageFullRight).value as XFile?,
+          imagesSectionForm.control(kFromCarImageFullLeft).value as XFile?,
+          imagesSectionForm.control(kFromCarImageRear).value as XFile?,
+          imagesSectionForm.control(kFromCarImageFront).value as XFile?,
+          imagesSectionForm.control(kFromCarImageDashboard).value as XFile?,
           ...imagesSectionForm.controls.entries
               .where((entry) => entry.key.startsWith('optionalImage'))
-              .map((entry) => entry.value.value as File?)
+              .map((entry) => entry.value.value as XFile?)
         ],
         createAt: DateTime.now(),
         updateAt: DateTime.now(),
@@ -628,20 +628,20 @@ class MyCarsBloc extends Bloc<MyCarsEvent, MyCarsState> {
   }
   late final imagesSectionForm = FormGroup({
     kFromCarImageFullRight:
-        FormControl<File?>(validators: [Validators.required]),
+        FormControl<XFile?>(validators: [Validators.required]),
     kFromCarImageFullLeft:
-        FormControl<File?>(validators: [Validators.required]),
-    kFromCarImageRear: FormControl<File?>(validators: [Validators.required]),
-    kFromCarImageFront: FormControl<File?>(validators: [Validators.required]),
+        FormControl<XFile?>(validators: [Validators.required]),
+    kFromCarImageRear: FormControl<XFile?>(validators: [Validators.required]),
+    kFromCarImageFront: FormControl<XFile?>(validators: [Validators.required]),
     kFromCarImageDashboard:
-        FormControl<File?>(validators: [Validators.required])
+        FormControl<XFile?>(validators: [Validators.required])
   });
   addOptionalImageControl(
       AddOptionalImageEvent event, Emitter<MyCarsState> emit) {
     if (imagesSectionForm.controls.length < 8) {
       final controlName = 'optionalImage${imagesSectionForm.controls.length}';
       imagesSectionForm.addAll({
-        controlName: FormControl<File?>(),
+        controlName: FormControl<XFile?>(),
       });
     }
   }

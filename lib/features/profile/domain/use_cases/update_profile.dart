@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:injectable/injectable.dart';
 import 'package:wolfera/core/api/result.dart';
@@ -28,5 +27,5 @@ class UpdateProfileParams {
   final String? displayName;
   final String? email;
   final String? phoneNumber;
-  final File? avatar;
+  final XFile? avatar;
 }

@@ -1,5 +1,6 @@
-import 'dart:io';
+import 'dart:io' show File;
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -22,7 +23,6 @@ class HelperFunctions {
 
   Future<void> logout() async {
     await refresh();
-    // await FirebaseService.deleteFcmToken();
     GetIt.I<AppManagerCubit>().checkUser();
     await GetIt.I<PrefsRepository>().clearLocal();
     return;
@@ -30,11 +30,6 @@ class HelperFunctions {
 
   Future<void> refresh() async {
     await GetIt.I.resetLazySingleton<Dio>();
-    // await GetIt.I.resetLazySingleton<CarsCubit>();
-    // await GetIt.I.resetLazySingleton<HomeCubit>();
-    // await GetIt.I.resetLazySingleton<ProfileBloc>();
-    // await GetIt.I.resetLazySingleton<NotificationsBloc>();
-    // await GetIt.I.resetLazySingleton<SettingsCubit>();
   }
 
   static HelperFunctions get instance =>
@@ -42,37 +37,40 @@ class HelperFunctions {
 
   bool hasReachedMax<T>(List<T>? list) => (list ?? []).length < kPerPage;
 
-  Future<File?> pickImage(ImageSource source) async {
+  Future<XFile?> pickImage(ImageSource source) async {
     final ImagePicker picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: source);
-    if (pickedFile == null) {
-      return null;
-    }
-    final file = await _compressAndGetFile(File(pickedFile.path));
+    if (pickedFile == null) return null;
 
-    return file ?? File(pickedFile.path);
+    if (kIsWeb) return pickedFile; // No compression on web
+
+    final compressed = await _compressXFile(pickedFile);
+    return compressed ?? pickedFile;
   }
 
-  static Future<File?> _compressAndGetFile(File file) async {
-    final dir = await getTemporaryDirectory();
-    String fileExtension = path.extension(file.path);
+  static Future<XFile?> _compressXFile(XFile xfile) async {
+    try {
+      final dir = await getTemporaryDirectory();
+      String fileExtension = path.extension(xfile.path);
 
-    final targetPath =
-        '${dir.absolute.path}/${const Uuid().v4()}$fileExtension';
-    final XFile? result = await FlutterImageCompress.compressAndGetFile(
-      file.absolute.path,
-      targetPath,
-      quality: 75,
-      format: fileExtension == ".jpg" || fileExtension == ".jpeg"
-          ? CompressFormat.jpeg
-          : fileExtension == ".png"
-              ? CompressFormat.png
-              : fileExtension == ".heic"
-                  ? CompressFormat.heic
-                  : CompressFormat.webp,
-    );
-
-    return result != null ? File(result.path) : null;
+      final targetPath =
+          '${dir.absolute.path}/${const Uuid().v4()}$fileExtension';
+      final result = await FlutterImageCompress.compressAndGetFile(
+        xfile.path,
+        targetPath,
+        quality: 75,
+        format: fileExtension == ".jpg" || fileExtension == ".jpeg"
+            ? CompressFormat.jpeg
+            : fileExtension == ".png"
+                ? CompressFormat.png
+                : fileExtension == ".heic"
+                    ? CompressFormat.heic
+                    : CompressFormat.webp,
+      );
+      return result;
+    } catch (_) {
+      return null;
+    }
   }
 
   String getFakeImageUrl({
@@ -87,15 +85,4 @@ class HelperFunctions {
             width: width,
             height: height,
           );
-
-  // Country getDefaultCountry({String? dialCode}) {
-  //   final deviceCountryCode =
-  //       WidgetsBinding.instance.platformDispatcher.locale.countryCode;
-
-  //   return defaultCountry;
-  //   // return countries.singleWhere(
-  //   //   (element) => dialCode != null ? element.dialCode == dialCode : element.code == deviceCountryCode,
-  //   //   orElse: () => defaultCountry,
-  //   // );
-  // }
 }

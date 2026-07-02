@@ -1,5 +1,8 @@
-import 'dart:io';
+import 'dart:io' show File;
+import 'dart:typed_data';
+
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -32,100 +35,111 @@ class CarAddImageItem extends StatefulWidget {
 }
 
 class _CarAddImageItemState extends State<CarAddImageItem> {
+  // Cache decoded bytes for display (avoids re-reading on every build on web).
+  Uint8List? _cachedBytes;
+
   @override
   Widget build(BuildContext context) {
-    return ReactiveFormField<File?, File?>(
+    return ReactiveFormField<XFile?, XFile?>(
       formControlName: widget.formControlName,
       builder: (field) {
         final control = field.control;
         return GestureDetector(
           onTap: () {
-            showCupertinoModalPopup(
-              context: context,
-              builder: (context) {
-                return CupertinoActionSheet(
-                  title: const AppText(LocaleKeys.photoOptions),
-                  actions: [
-                    CupertinoActionSheetAction(
-                      child: AppText(
-                        LocaleKeys.chooseAnImageFromTheGallery,
-                        style: (context.textTheme.bodyLarge ?? const TextStyle())
-                            .b
-                            .withColor(AppColors.white),
+            if (kIsWeb) {
+              // Web: no camera, go straight to gallery
+              _pickImage(source: ImageSource.gallery, control: control);
+            } else {
+              showCupertinoModalPopup(
+                context: context,
+                builder: (context) {
+                  return CupertinoActionSheet(
+                    title: const AppText(LocaleKeys.photoOptions),
+                    actions: [
+                      CupertinoActionSheetAction(
+                        child: AppText(
+                          LocaleKeys.chooseAnImageFromTheGallery,
+                          style:
+                              (context.textTheme.bodyLarge ?? const TextStyle())
+                                  .b
+                                  .withColor(AppColors.white),
+                        ),
+                        onPressed: () {
+                          _pickImage(
+                              source: ImageSource.gallery, control: control);
+                        },
                       ),
-                      onPressed: () {
-                        pickImage(
-                            source: ImageSource.gallery, control: control);
-                      },
-                    ),
-                    CupertinoActionSheetAction(
-                      child: AppText(
-                        LocaleKeys.takePictureFromTheCamera,
-                        style: (context.textTheme.bodyLarge ?? const TextStyle())
-                            .b
-                            .withColor(AppColors.white),
+                      CupertinoActionSheetAction(
+                        child: AppText(
+                          LocaleKeys.takePictureFromTheCamera,
+                          style:
+                              (context.textTheme.bodyLarge ?? const TextStyle())
+                                  .b
+                                  .withColor(AppColors.white),
+                        ),
+                        onPressed: () {
+                          _pickImage(
+                              source: ImageSource.camera, control: control);
+                        },
                       ),
-                      onPressed: () {
-                        pickImage(source: ImageSource.camera, control: control);
-                      },
+                    ],
+                    cancelButton: CupertinoActionSheetAction(
+                      isDestructiveAction: true,
+                      onPressed: () => Navigator.pop(context),
+                      child: const AppText(LocaleKeys.cancel),
                     ),
-                  ],
-                  cancelButton: CupertinoActionSheetAction(
-                    isDestructiveAction: true,
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    child: const AppText(LocaleKeys.cancel),
-                  ),
-                );
-              },
-            );
+                  );
+                },
+              );
+            }
           },
           child: SizedBox(
             width: 150.w,
             child: Column(
               children: [
                 Container(
-                    width: 150.w,
-                    height: 100.h,
-                    decoration: BoxDecoration(
-                        image: control.value != null
-                            ? DecorationImage(
-                                image: FileImage(control.value!),
-                                fit: BoxFit.cover)
-                            : null,
-                        color: control.value == null
-                            ? AppColors.grey.withValues(alpha: .2)
-                            : null,
-                        border: control.touched && control.invalid
-                            ? Border.all(color: AppColors.red)
-                            : null,
-                        borderRadius: BorderRadius.circular(10.r)),
-                    child: control.value == null
-                        ? Stack(
-                            children: [
-                              Positioned(
-                                top: 10,
-                                right: 10,
-                                child: CircleAvatar(
-                                  backgroundColor: AppColors.orange,
-                                  radius: 10.r,
-                                  child: const AppSvgPicture(Assets.svgPlusAdd),
-                                ),
-                              )
-                            ],
-                          )
-                        : null),
+                  width: 150.w,
+                  height: 100.h,
+                  decoration: BoxDecoration(
+                    color: control.value == null
+                        ? AppColors.grey.withValues(alpha: .2)
+                        : null,
+                    border: control.touched && control.invalid
+                        ? Border.all(color: AppColors.red)
+                        : null,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: control.value == null
+                      ? Stack(
+                          children: [
+                            Positioned(
+                              top: 10,
+                              right: 10,
+                              child: CircleAvatar(
+                                backgroundColor: AppColors.orange,
+                                radius: 10.r,
+                                child:
+                                    const AppSvgPicture(Assets.svgPlusAdd),
+                              ),
+                            )
+                          ],
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(10.r),
+                          child: _buildImagePreview(control.value!),
+                        ),
+                ),
                 10.verticalSpace,
                 Padding(
                   padding: HWEdgeInsets.symmetric(horizontal: 5),
                   child: AppText(
                     widget.text,
                     maxLines: 2,
-                    style: (context.textTheme.bodyMedium ?? const TextStyle())
-                        .m
-                        .s14
-                        .withColor(AppColors.white),
+                    style:
+                        (context.textTheme.bodyMedium ?? const TextStyle())
+                            .m
+                            .s14
+                            .withColor(AppColors.white),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -137,73 +151,93 @@ class _CarAddImageItemState extends State<CarAddImageItem> {
     );
   }
 
-  pickImage(
-      {required ImageSource source,
-      required FormControl<File?> control}) async {
+  Widget _buildImagePreview(XFile xfile) {
+    if (kIsWeb) {
+      // On web, XFile.path is a blob URL that works with Image.network
+      return Image.network(
+        xfile.path,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+      );
+    }
+    // On mobile/desktop use FileImage for efficiency
+    return Image.file(
+      File(xfile.path),
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+    );
+  }
+
+  Future<void> _pickImage({
+    required ImageSource source,
+    required FormControl<XFile?> control,
+  }) async {
     final xfile = await ImagePicker().pickImage(source: source);
     if (xfile == null) return;
 
-    // Close the action sheet
-    if (mounted) {
-      Navigator.pop(context);
-    }
+    if (mounted && !kIsWeb) Navigator.pop(context);
 
-    // Disallow GIF images
-    final pathLower = xfile.path.toLowerCase();
-    if (pathLower.endsWith('.gif')) {
+    // Reject GIF files
+    if (xfile.path.toLowerCase().endsWith('.gif')) {
       EasyLoading.showError('GIF images are not supported');
       return;
     }
 
-    final original = File(xfile.path);
-    // Always convert to JPEG to ensure compatibility (e.g., HEIC/HEIF -> JPEG)
-    final ensuredJpeg = await _convertToJpeg(original);
+    XFile result;
+    if (kIsWeb) {
+      // Web: no compression available, use XFile directly
+      result = xfile;
+    } else {
+      // Mobile/Desktop: compress to JPEG
+      final compressed = await _compressToJpeg(xfile);
+      result = compressed ?? xfile;
+    }
 
-    // On-device NSFW moderation before accepting the image into the form
+    // NSFW moderation (fail-open on web since model not available there)
     try {
-      final bytes = await ensuredJpeg.readAsBytes();
+      final bytes = await result.readAsBytes();
       final allowed = await NsfwModerationService.isImageAllowed(bytes);
       if (!allowed) {
         EasyLoading.showError('nsfw_image_rejected'.tr());
-        // Optionally show a second hint
         EasyLoading.showInfo('nsfw_image_try_another'.tr());
         return;
       }
     } catch (_) {
-      // Fail-open: if moderation fails, allow selection to avoid blocking UX
+      // Fail-open
     }
 
-    control.updateValue(ensuredJpeg);
+    if (mounted) {
+      _cachedBytes = null; // clear cache when image changes
+    }
+    control.updateValue(result);
   }
 
-  Future<File> _convertToJpeg(File file) async {
+  Future<XFile?> _compressToJpeg(XFile xfile) async {
     try {
-      final size = await file.length();
-      const mb = 1024 * 1024; // 1MB
+      final bytes = await xfile.readAsBytes();
+      const mb = 1024 * 1024;
+      final size = bytes.length;
 
       final tmpDir = await getTemporaryDirectory();
       final targetPath =
           '${tmpDir.path}/wolfera_${DateTime.now().millisecondsSinceEpoch}.jpg';
 
-      // اضغط/حوّل دائماً إلى JPEG لضمان العرض على جميع الأجهزة
       int quality = 85;
-      if (size > 5 * mb) {
-        quality = 60;
-      } else if (size > 2 * mb) {
-        quality = 70;
-      }
-      final result = await FlutterImageCompress.compressAndGetFile(
-        file.absolute.path,
+      if (size > 5 * mb) quality = 60;
+      else if (size > 2 * mb) quality = 70;
+
+      final compressed = await FlutterImageCompress.compressAndGetFile(
+        xfile.path,
         targetPath,
         quality: quality,
         format: CompressFormat.jpeg,
         keepExif: true,
       );
-
-      if (result == null) return file;
-      return File(result.path);
+      return compressed;
     } catch (_) {
-      return file;
+      return null;
     }
   }
 }

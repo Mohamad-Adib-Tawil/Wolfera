@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wolfera/core/config/theme/colors_app.dart';
+import 'package:wolfera/core/responsive/breakpoints.dart';
 import 'package:wolfera/core/utils/responsive_padding.dart';
 import 'package:wolfera/features/app/presentation/widgets/custom_appbar.dart';
 import 'package:wolfera/features/app/presentation/widgets/animations/delayed_fade_slide.dart';
@@ -30,7 +31,9 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final content = SingleChildScrollView(
       child: Center(
-        child: Padding(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Breakpoints.maxContentWidth),
+          child: Padding(
           padding: HWEdgeInsets.symmetric(horizontal: 22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -40,6 +43,7 @@ class _ProfilePageState extends State<ProfilePage> {
               10.verticalSpace,
               const SettingsSectionProfile()
             ],
+          ),
           ),
         ),
       ),

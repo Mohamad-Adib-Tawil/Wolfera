@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get_it/get_it.dart';
 import 'package:wolfera/core/config/theme/colors_app.dart';
+import 'package:wolfera/core/responsive/centered_content.dart';
 import 'package:wolfera/core/utils/responsive_padding.dart';
 import 'package:wolfera/features/cars/presentation/widget/car_description.dart';
 import 'package:wolfera/features/cars/presentation/widget/car_details_section.dart';
@@ -121,7 +122,8 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     final exteriorFeatures = (data['exterior_features'] as List?)?.cast<String>() ?? [];
     final description = data['description']?.toString() ?? '';
     
-    final body = SingleChildScrollView(
+    final body = CenteredContent(
+      child: SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -151,6 +153,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           SimilarCarsListView(currentCarData: data),
         ],
       ),
+    ),
     );
 
     return Scaffold(

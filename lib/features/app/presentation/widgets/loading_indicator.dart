@@ -1,5 +1,6 @@
-import 'dart:io';
+import 'dart:io' show Platform;
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wolfera/core/utils/extensions/build_context.dart';
@@ -16,9 +17,10 @@ class LoadingIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isAndroid = !kIsWeb && Platform.isAndroid;
     return SizedBox.square(
       dimension: dimension ?? 16.r,
-      child: Platform.isAndroid
+      child: isAndroid
           ? CircularProgressIndicator(
               backgroundColor: color ??
                   context.theme.colorScheme.primary.withValues(alpha: 0.6),

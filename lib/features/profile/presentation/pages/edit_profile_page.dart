@@ -15,8 +15,9 @@ import 'package:wolfera/features/profile/presentation/manager/profile_bloc.dart'
 import 'package:wolfera/features/profile/presentation/widgets/profile_phone_text_field.dart';
 import 'package:wolfera/generated/assets.dart';
 import 'package:wolfera/generated/locale_keys.g.dart';
-import 'dart:io';
+import 'dart:io' show File;
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:country_picker/country_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -227,10 +228,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
                               Positioned.fill(
                                 child: state.selectedFile != null
                                     ? ClipOval(
-                                        child: Image.file(
-                                          state.selectedFile!,
-                                          fit: BoxFit.cover,
-                                        ),
+                                        child: kIsWeb
+                                            ? Image.network(
+                                                state.selectedFile!.path,
+                                                fit: BoxFit.cover,
+                                              )
+                                            : Image.file(
+                                                File(state.selectedFile!.path),
+                                                fit: BoxFit.cover,
+                                              ),
                                       )
                                     : CirclueUserImageWidget(
                                         userImage:
@@ -335,6 +341,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
       Navigator.pop(context);
     }
 
-    _profileCubit.add(ChangeProfileImage(file: File(file.path)));
+    _profileCubit.add(ChangeProfileImage(file: file));
   }
 }

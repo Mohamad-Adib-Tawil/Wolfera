@@ -1,6 +1,9 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
-import 'package:tflite_flutter/tflite_flutter.dart';
+// TFLite is only available on Android/iOS — guarded at runtime via kIsWeb/Platform.
+import 'package:tflite_flutter/tflite_flutter.dart'
+    if (dart.library.js_interop) 'package:wolfera/core/stubs/tflite_stub.dart';
 
 /// On-device NSFW moderation (free, offline)
 ///
@@ -18,6 +21,7 @@ class NsfwModerationService {
 
   static Future<void> initialize() async {
     if (_initialized || _initializing) return;
+    if (kIsWeb) return; // TFLite not supported on web
     _initializing = true;
     try {
       // Asset path must match pubspec assets entry
@@ -45,6 +49,7 @@ class NsfwModerationService {
 
   /// Returns true if image is allowed; fail-open (true) on errors.
   static Future<bool> isImageAllowed(Uint8List bytes) async {
+    if (kIsWeb) return true; // Fail-open on web (TFLite not supported)
     if (_interpreter == null) {
       await initialize();
     }

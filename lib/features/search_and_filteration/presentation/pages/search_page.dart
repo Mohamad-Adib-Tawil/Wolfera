@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:wolfera/core/config/theme/colors_app.dart';
 import 'package:wolfera/core/config/theme/typography.dart';
 import 'package:wolfera/core/utils/extensions/build_context.dart';
+import 'package:wolfera/core/responsive/centered_content.dart';
 import 'package:wolfera/core/utils/responsive_padding.dart';
 import 'package:wolfera/features/app/presentation/widgets/app_empty_state_widet/app_empty_state.dart';
 import 'package:wolfera/features/app/presentation/widgets/app_svg_picture.dart';
@@ -91,7 +92,8 @@ class _SearcgPageState extends State<SearchPage> {
       value: _searchCubit,
       child: SafeArea(
         child: Scaffold(
-          body: Column(
+          body: CenteredContent(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               25.verticalSpace,
@@ -498,6 +500,7 @@ class _SearcgPageState extends State<SearchPage> {
                       ),
               ),
             ],
+          ),
           ),
         ),
       ),

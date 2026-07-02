@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:wolfera/core/responsive/centered_content.dart';
 import 'package:wolfera/features/app/presentation/widgets/refresh_list_widget.dart';
 import 'package:wolfera/features/home/presentation/manager/home_cubit/home_cubit.dart';
 import 'package:wolfera/features/home/presentation/widgets/home_app_bar.dart';
@@ -63,7 +64,8 @@ class _HomePageState extends State<HomePage>
       child: SafeArea(
         top: true,
         bottom: false,
-        child: Scaffold(
+        child: CenteredContent(
+          child: Scaffold(
           body: RefreshListWidget(
             onRefresh: () async {
               // Refresh Recommended (featured) and Combined Search lists
@@ -96,6 +98,7 @@ class _HomePageState extends State<HomePage>
               ],
             ),
           ),
+        ),
         ),
       ),
     );

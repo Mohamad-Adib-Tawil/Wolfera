@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:wolfera/core/models/localization_config.dart';
@@ -12,6 +13,9 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import '../services/firebase_service.dart';
 import '../services/app_settings_service.dart';
 import 'di/di_container.dart';
+
+bool get _isMobile =>
+    !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
 Future<void> initialization(
   FutureOr<Widget> Function() builder, {
@@ -27,7 +31,7 @@ Future<void> initialization(
   // Configure Firebase Crashlytics. Keep debug logs clean and avoid reporting
   // transient auth/network retries as fatal crashes.
   try {
-    if (Firebase.apps.isNotEmpty) {
+    if (_isMobile && Firebase.apps.isNotEmpty) {
       await FirebaseCrashlytics.instance
           .setCrashlyticsCollectionEnabled(!kDebugMode);
       FlutterError.onError = (FlutterErrorDetails details) {
@@ -38,10 +42,12 @@ Future<void> initialization(
   } catch (_) {}
 
   await AppSettingsService.instance.initialize();
-  SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitDown,
-    DeviceOrientation.portraitUp,
-  ]);
+  if (_isMobile) {
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitDown,
+      DeviceOrientation.portraitUp,
+    ]);
+  }
 
   final Widget app;
   if (localizationConfig != null) {
@@ -52,7 +58,7 @@ Future<void> initialization(
 
   // تجنب Zone mismatch: يجب أن يكون ensureInitialized و runApp في نفس الـ zone.
   // لالتقاط أخطاء async غير المعالجة نستخدم PlatformDispatcher بدل runZonedGuarded.
-  if (Firebase.apps.isNotEmpty) {
+  if (_isMobile && Firebase.apps.isNotEmpty) {
     ui.PlatformDispatcher.instance.onError = (error, stack) {
       _recordPlatformError(error, stack);
       return true;

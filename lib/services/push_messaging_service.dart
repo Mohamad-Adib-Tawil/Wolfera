@@ -26,7 +26,13 @@ class PushMessagingService {
 
   static final _client = Supabase.instance.client;
 
+  static bool get _isMobilePlatform =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
   static Future<void> initialize() async {
+    // FCM is only supported on Android and iOS.
+    if (!_isMobilePlatform) return;
+
     // تأكد من تهيئة Firebase
     var firebaseReady = true;
     if (Firebase.apps.isEmpty) {
@@ -310,10 +316,10 @@ class PushMessagingService {
         sound: true,
       );
       if (kDebugMode) {
-        if (Platform.isIOS) {
+        if (!kIsWeb && Platform.isIOS) {
           print(
               '🔔 iOS permission status: ${settings.authorizationStatus.name}, alert=${settings.alert}, sound=${settings.sound}, badge=${settings.badge}');
-        } else if (Platform.isAndroid) {
+        } else if (!kIsWeb && Platform.isAndroid) {
           print(
               '🔔 Android notification permission request status: ${settings.authorizationStatus.name}');
         }
@@ -338,8 +344,11 @@ class PushMessagingService {
           tokenOverride ?? await FirebaseMessaging.instance.getToken();
       if (token == null) return;
 
-      final platform =
-          Platform.isAndroid ? 'android' : (Platform.isIOS ? 'ios' : 'other');
+      final platform = (!kIsWeb && Platform.isAndroid)
+          ? 'android'
+          : (!kIsWeb && Platform.isIOS)
+              ? 'ios'
+              : 'other';
 
       // جدول مقترح: user_devices(user_id text, token text pk/unique, platform text, updated_at timestamptz)
       try {
