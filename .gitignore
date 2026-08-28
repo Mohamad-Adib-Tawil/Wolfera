@@ -79,3 +79,6 @@ vscode
 assets/models/nsfw.tflite
 # Keep the directory
 !assets/models/.gitkeep
+
+# Local Supabase configuration/service implementation (private)
+lib/services/supabase_service.dart
