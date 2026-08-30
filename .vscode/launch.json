@@ -15,6 +15,17 @@
               "emulator-5554"
             ]
           },
+          {
+            "name": "iPhone 17",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "debug",
+            "program": "lib/main.dart",
+            "args": [
+              "-d",
+              "3E218EEA-091B-411C-BDB1-2F4AB296491C"
+            ]
+          },
         {
             "name": "wolfera",
             "request": "launch",

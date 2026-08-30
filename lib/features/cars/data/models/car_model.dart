@@ -17,7 +17,7 @@ class CarModel with _$CarModel {
     required double price,
     @Default('USD') String currency,
     
-    // Specifications
+    // Specifications,
     int? mileage,
     String? transmission, // manual, automatic, cvt, dct
     String? fuelType, // petrol, diesel, electric, hybrid
