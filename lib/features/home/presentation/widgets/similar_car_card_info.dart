@@ -14,7 +14,7 @@ import 'package:wolfera/core/constants/currencies.dart';
 
 class SimilarCarCardInfo extends StatelessWidget {
   final Map<String, dynamic>? carData;
-  
+
   const SimilarCarCardInfo({
     super.key,
     this.carData,
@@ -27,17 +27,20 @@ class SimilarCarCardInfo extends StatelessWidget {
     final model = carData?['model']?.toString() ?? '';
     final year = carData?['year']?.toString() ?? '';
     final title = carData?['title']?.toString() ?? '$brand $model $year';
-    
+
     final mileage = carData?['mileage'];
-    final mileageText = mileage != null ? '${_formatNumber(mileage)} KM' : 'N/A';
-    
-    final fuelType = carData?['fuel_type']?.toString() ?? carData?['fuelType']?.toString() ?? 'N/A';
+    final mileageText =
+        mileage != null ? '${_formatNumber(mileage)} KM' : 'N/A';
+
+    final fuelType = carData?['fuel_type']?.toString() ??
+        carData?['fuelType']?.toString() ??
+        'N/A';
     final transmission = carData?['transmission']?.toString() ?? 'N/A';
-    
+
     final city = carData?['city']?.toString();
     final country = carData?['country']?.toString();
     final location = city ?? country ?? 'Unknown';
-    
+
     final priceRaw = carData?['price']?.toString();
     // Resolve display currency symbol: car's own symbol OR user's preferred/location default
     final prefs = GetIt.I<PrefsRepository>();
@@ -45,15 +48,18 @@ class SimilarCarCardInfo extends StatelessWidget {
     final defaultCode = prefs.isWorldwide
         ? 'USD'
         : CurrenciesData.codeForCountry(prefs.selectedCountryCode);
-    final fallbackSymbol = (CurrenciesData.findByCode(preferredCode ?? defaultCode)
-                ?? CurrenciesData.defaultCurrency())
+    final fallbackSymbol =
+        (CurrenciesData.findByCode(preferredCode ?? defaultCode) ??
+                CurrenciesData.defaultCurrency())
             .symbol;
     final carCurrencyRaw = carData?['currency']?.toString();
     final currencySymbol = (carCurrencyRaw != null && carCurrencyRaw.isNotEmpty)
         ? carCurrencyRaw
         : fallbackSymbol;
-    final priceText = MoneyFormatter.compactFromString(priceRaw, symbol: currencySymbol) ?? 'N/A';
-    
+    final priceText =
+        MoneyFormatter.compactFromString(priceRaw, symbol: currencySymbol) ??
+            'N/A';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -111,10 +117,11 @@ class SimilarCarCardInfo extends StatelessWidget {
       ],
     );
   }
-  
+
   String _formatNumber(dynamic number) {
     if (number == null) return '0';
-    final numValue = number is num ? number : (num.tryParse(number.toString()) ?? 0);
+    final numValue =
+        number is num ? number : (num.tryParse(number.toString()) ?? 0);
     if (numValue >= 1000) {
       return '${(numValue / 1000).toStringAsFixed(numValue % 1000 == 0 ? 0 : 1)}K';
     }

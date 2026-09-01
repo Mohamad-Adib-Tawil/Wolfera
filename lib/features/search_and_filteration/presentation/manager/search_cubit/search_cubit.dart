@@ -15,10 +15,13 @@ part 'search_state.dart';
 
 @lazySingleton
 class SearchCubit extends Cubit<SearchState> {
+  static const pageSize = 12;
+
   final SearchFilterService _searchFilterService;
   final form = FormGroup({"searchCars": FormControl()});
   late StreamSubscription carsSearchStream;
   final Debounce debounce = Debounce();
+  int _requestGeneration = 0;
 
   SearchCubit(
     this._searchFilterService,
@@ -28,8 +31,9 @@ class SearchCubit extends Cubit<SearchState> {
   }
 
   @override
-  Future<void> close() {
-    carsSearchStream.cancel();
+  Future<void> close() async {
+    debounce.dispose();
+    await carsSearchStream.cancel();
     return super.close();
   }
 
@@ -50,67 +54,135 @@ class SearchCubit extends Cubit<SearchState> {
     });
   }
 
-  // دالة البحث عن السيارات (تعمل مع أو بدون نص بحث)
   Future<void> searchCars([String? query]) async {
+    await _loadFirstPage(query: query, keepCurrentResults: false);
+  }
+
+  Future<void> refresh() async {
+    await _loadFirstPage(
+      query: state.searchQuery,
+      keepCurrentResults: true,
+    );
+  }
+
+  Future<void> _loadFirstPage({
+    String? query,
+    required bool keepCurrentResults,
+  }) async {
+    if (isClosed) return;
+    final requestGeneration = ++_requestGeneration;
+    final searchQuery = (query ?? state.searchQuery).trim();
+
+    emit(state.copyWith(
+      isSearching: !keepCurrentResults,
+      isRefreshing: keepCurrentResults,
+      isLoadingMore: false,
+      hasMore: true,
+      nextOffset: 0,
+      searchQuery: searchQuery,
+      searchResults: keepCurrentResults
+          ? state.searchResults
+          : const <Map<String, dynamic>>[],
+      searchError: const Nullable.value(null),
+      loadMoreError: const Nullable.value(null),
+    ));
+
     try {
-      final searchQuery = (query ?? state.searchQuery).trim();
-
-      // بدء البحث
-      emit(state.copyWith(
-        isSearching: true,
-        searchQuery: searchQuery,
-        searchError: const Nullable.value(null),
-      ));
-
-      // جلب السيارات من Supabase مع البحث والفلاتر
-      var results = await _searchFilterService.searchCars(
+      await AppSettingsService.instance.initialize();
+      final page = await _searchFilterService.searchCars(
         query: searchQuery,
         filters: state,
+        offset: 0,
+        pageSize: pageSize,
       );
+      if (isClosed || requestGeneration != _requestGeneration) return;
 
-      // تطبيق فلترة سوريا
-      results = AppSettingsService.instance.filterCars(results);
-
+      final results = _deduplicate(
+        AppSettingsService.instance.filterCars(page.items),
+      );
       emit(state.copyWith(
         isSearching: false,
+        isRefreshing: false,
         searchResults: results,
+        hasMore: page.hasMore,
+        nextOffset: page.nextOffset,
+        searchError: const Nullable.value(null),
       ));
     } catch (e) {
-      debugPrint('Error searching cars: $e');
-      // تعافي صامت: إعادة تعيين جميع الفلاتر وجلب كل السيارات بدون عرض خطأ للمستخدم
-      try {
-        final resetState = SearchState.initial();
-        // ابدأ تحميل الاسترجاع الصامت
-        emit(resetState.copyWith(
-          isSearching: true,
-          searchQuery: '',
-          searchError: const Nullable.value(null),
-        ));
-        var fallbackResults = await _searchFilterService.searchCars(
-          query: '',
-          filters: resetState,
-        );
-        // تطبيق فلترة سوريا على النتائج البديلة
-        fallbackResults =
-            AppSettingsService.instance.filterCars(fallbackResults);
-        emit(resetState.copyWith(
-          isSearching: false,
-          searchResults: fallbackResults,
-        ));
-      } catch (e2) {
-        // إذا فشل الاسترجاع أيضاً، أعِد حالة افتراضية بصمت بدون نتائج
-        debugPrint('Fallback search failed: $e2');
-        emit(SearchState.initial().copyWith(
-          isSearching: false,
-          searchResults: const [],
-        ));
-      }
+      if (isClosed || requestGeneration != _requestGeneration) return;
+      emit(state.copyWith(
+        isSearching: false,
+        isRefreshing: false,
+        searchError: Nullable.value(e.toString()),
+      ));
     }
   }
 
-  // دالة مساعدة لتطبيق الفلاتر فورًا
-  Future<void> _applyFiltersAndSearch() async {
-    await searchCars();
+  Future<void> loadMore() async {
+    if (isClosed ||
+        state.isSearching ||
+        state.isRefreshing ||
+        state.isLoadingMore ||
+        !state.hasMore) {
+      return;
+    }
+
+    final requestGeneration = _requestGeneration;
+    emit(state.copyWith(
+      isLoadingMore: true,
+      loadMoreError: const Nullable.value(null),
+    ));
+
+    try {
+      await AppSettingsService.instance.initialize();
+      final page = await _searchFilterService.searchCars(
+        query: state.searchQuery,
+        filters: state,
+        offset: state.nextOffset,
+        pageSize: pageSize,
+      );
+      if (isClosed || requestGeneration != _requestGeneration) return;
+
+      final merged = _deduplicate([
+        ...state.searchResults,
+        ...AppSettingsService.instance.filterCars(page.items),
+      ]);
+      emit(state.copyWith(
+        isLoadingMore: false,
+        searchResults: merged,
+        hasMore: page.hasMore,
+        nextOffset: page.nextOffset,
+        loadMoreError: const Nullable.value(null),
+      ));
+    } catch (error) {
+      if (isClosed || requestGeneration != _requestGeneration) return;
+      emit(state.copyWith(
+        isLoadingMore: false,
+        loadMoreError: Nullable.value(error.toString()),
+      ));
+    }
+  }
+
+  Future<void> retryLoadMore() => loadMore();
+
+  List<Map<String, dynamic>> _deduplicate(
+    Iterable<Map<String, dynamic>> cars,
+  ) {
+    final byId = <String, Map<String, dynamic>>{};
+    for (final car in cars) {
+      final id = car['id']?.toString();
+      if (id == null || id.isEmpty) continue;
+      byId[id] = car;
+    }
+    return byId.values.toList(growable: false);
+  }
+
+  // Apply filter changes through the same debounce used by the text query so
+  // a quick sequence of selections produces one network request.
+  void _applyFiltersAndSearch() {
+    debounce.run(() {
+      unawaited(searchCars());
+    });
   }
 
   // ===================== Address Filters =====================
@@ -125,7 +197,6 @@ class SearchCubit extends Cubit<SearchState> {
         selectedCountryCode: Nullable.value(isWw ? null : code),
         selectedRegionOrCity: Nullable.value(isWw ? null : region),
       ));
-      _applyFiltersAndSearch();
     } catch (_) {}
   }
 

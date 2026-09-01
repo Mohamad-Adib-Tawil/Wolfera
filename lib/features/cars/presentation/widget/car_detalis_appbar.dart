@@ -130,9 +130,10 @@ class _CarDetalisAppbarState extends State<CarDetalisAppbar>
         );
       },
     );
+    final reason = controller.text.trim();
+    controller.dispose();
     if (confirmed != true) return;
 
-    final reason = controller.text.trim();
     try {
       await SupabaseService.adminRemoveCar(carId: carId, reason: reason);
       showMessage('removal_success'.tr(), isSuccess: true);

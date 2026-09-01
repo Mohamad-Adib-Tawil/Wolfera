@@ -26,7 +26,7 @@ mixin _$CarModel {
   String get model => throw _privateConstructorUsedError;
   int get year => throw _privateConstructorUsedError;
   double get price => throw _privateConstructorUsedError;
-  String get currency => throw _privateConstructorUsedError; // Specifications
+  String get currency => throw _privateConstructorUsedError; // Specifications,
   int? get mileage => throw _privateConstructorUsedError;
   String? get transmission =>
       throw _privateConstructorUsedError; // manual, automatic, cvt, dct
@@ -702,7 +702,7 @@ class _$CarModelImpl extends _CarModel {
   @override
   @JsonKey()
   final String currency;
-// Specifications
+// Specifications,
   @override
   final int? mileage;
   @override
@@ -1026,7 +1026,7 @@ abstract class _CarModel extends CarModel {
   @override
   double get price;
   @override
-  String get currency; // Specifications
+  String get currency; // Specifications,
   @override
   int? get mileage;
   @override

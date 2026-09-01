@@ -21,16 +21,21 @@ class SearchState {
   final bool isWorldwide;
   final String? selectedCountryCode; // 'WW','AE','SY','DE'
   final String? selectedRegionOrCity; // Emirate/Governorate/City
-  
+
   // حالات البحث والنتائج
   final bool isSearching;
   final String searchQuery;
   final List<Map<String, dynamic>> searchResults;
   final String? searchError;
+  final bool isRefreshing;
+  final bool isLoadingMore;
+  final bool hasMore;
+  final int nextOffset;
+  final String? loadMoreError;
   // ترتيب النتائج
   final String sortBy; // e.g., 'created_at', 'price', 'year', 'mileage'
   final bool sortAsc;
-  
+
   List<Object?> get props => [
         selectedPrice,
         selectedListingType,
@@ -50,6 +55,11 @@ class SearchState {
         searchQuery,
         searchResults,
         searchError,
+        isRefreshing,
+        isLoadingMore,
+        hasMore,
+        nextOffset,
+        loadMoreError,
         sortBy,
         sortAsc,
       ];
@@ -76,6 +86,11 @@ class SearchState {
     this.searchQuery = '',
     this.searchResults = const [],
     this.searchError,
+    this.isRefreshing = false,
+    this.isLoadingMore = false,
+    this.hasMore = true,
+    this.nextOffset = 0,
+    this.loadMoreError,
     this.sortBy = 'created_at',
     this.sortAsc = false,
   });
@@ -104,6 +119,11 @@ class SearchState {
       searchQuery: '',
       searchResults: [],
       searchError: null,
+      isRefreshing: false,
+      isLoadingMore: false,
+      hasMore: true,
+      nextOffset: 0,
+      loadMoreError: null,
       sortBy: 'created_at',
       sortAsc: false,
     );
@@ -132,6 +152,11 @@ class SearchState {
     String? searchQuery,
     List<Map<String, dynamic>>? searchResults,
     Nullable<String?>? searchError,
+    bool? isRefreshing,
+    bool? isLoadingMore,
+    bool? hasMore,
+    int? nextOffset,
+    Nullable<String?>? loadMoreError,
     String? sortBy,
     bool? sortAsc,
   }) {
@@ -187,6 +212,12 @@ class SearchState {
       searchQuery: searchQuery ?? this.searchQuery,
       searchResults: searchResults ?? this.searchResults,
       searchError: searchError != null ? searchError.value : this.searchError,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
+      nextOffset: nextOffset ?? this.nextOffset,
+      loadMoreError:
+          loadMoreError != null ? loadMoreError.value : this.loadMoreError,
       sortBy: sortBy ?? this.sortBy,
       sortAsc: sortAsc ?? this.sortAsc,
     );

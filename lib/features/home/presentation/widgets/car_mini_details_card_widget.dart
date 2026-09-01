@@ -45,12 +45,12 @@ class CarMiniDetailsCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     double h = isStatus ? 200.h + 60.h : 215.h;
-    
+
     // Listing type and status
     final listingType = carData?['listing_type']?.toString().toLowerCase();
     final status = carData?['status']?.toString().toLowerCase();
     final isSold = status == 'sold';
-    
+
     // Compute sale and rent prices, and choose how to display them
     String? effectivePrice = price; // fallback single-line
     String? salePriceDisplay;
@@ -62,8 +62,9 @@ class CarMiniDetailsCardWidget extends StatelessWidget {
       final defaultCode = prefs.isWorldwide
           ? 'USD'
           : CurrenciesData.codeForCountry(prefs.selectedCountryCode);
-      final fallbackSymbol = (CurrenciesData.findByCode(preferredCode ?? defaultCode)
-                  ?? CurrenciesData.defaultCurrency())
+      final fallbackSymbol =
+          (CurrenciesData.findByCode(preferredCode ?? defaultCode) ??
+                  CurrenciesData.defaultCurrency())
               .symbol;
       final carCurrencyRaw = carData!['currency']?.toString();
       final currency = (carCurrencyRaw != null && carCurrencyRaw.isNotEmpty)
@@ -96,6 +97,7 @@ class CarMiniDetailsCardWidget extends StatelessWidget {
         }
         return null;
       }
+
       rentPriceDisplay = rentalPrice();
 
       // Determine single or double-line price
@@ -109,7 +111,7 @@ class CarMiniDetailsCardWidget extends StatelessWidget {
         effectivePrice = salePriceDisplay ?? price;
       }
     }
-    
+
     return GestureDetector(
       onTap: () => GRouter.router.pushNamed(
         GRouter.config.homeRoutes.carDetails,
@@ -140,7 +142,9 @@ class CarMiniDetailsCardWidget extends StatelessWidget {
                   fuel: fuel,
                   location: location,
                   // When listing is both, ensure sale is on top and rent below
-                  price: listingType == 'both' ? (salePriceDisplay ?? effectivePrice) : effectivePrice,
+                  price: listingType == 'both'
+                      ? (salePriceDisplay ?? effectivePrice)
+                      : effectivePrice,
                   secondPrice: listingType == 'both' ? rentPriceDisplay : null,
                 ),
                 if (isStatus) StatusSectionWidget(status: status)
@@ -168,14 +172,17 @@ class CarMiniDetailsCardWidget extends StatelessWidget {
                       4.horizontalSpace,
                       AppText(
                         'Sold',
-                        style: context.textTheme.bodySmall?.b.withColor(AppColors.white),
+                        style: context.textTheme.bodySmall?.b
+                            .withColor(AppColors.white),
                         translation: false,
                       ),
                     ],
                   ),
                 ),
               )
-            else if (listingType == 'rent' || listingType == 'both' || listingType == 'sale')
+            else if (listingType == 'rent' ||
+                listingType == 'both' ||
+                listingType == 'sale')
               Positioned(
                 top: 10.h,
                 left: 10.w,
@@ -208,7 +215,8 @@ class CarMiniDetailsCardWidget extends StatelessWidget {
                             : listingType == 'both'
                                 ? 'listing_types.both'
                                 : 'listing_types.for_sale',
-                        style: context.textTheme.bodySmall?.b.withColor(AppColors.white),
+                        style: context.textTheme.bodySmall?.b
+                            .withColor(AppColors.white),
                       ),
                     ],
                   ),

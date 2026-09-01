@@ -3,23 +3,62 @@ import 'package:wolfera/core/utils/nullable.dart';
 import 'package:wolfera/features/search_and_filteration/presentation/manager/search_cubit/search_cubit.dart';
 import 'package:wolfera/services/supabase_service.dart';
 import 'package:wolfera/core/constants/locations_data.dart';
+import 'package:wolfera/common/models/paginated_result.dart';
 
 @lazySingleton
 class SearchFilterService {
+  static const _summaryColumns = '''
+    id,
+    user_id,
+    title,
+    brand,
+    model,
+    year,
+    body_type,
+    engine_capacity,
+    transmission,
+    mileage,
+    fuel_type,
+    condition,
+    color,
+    cylinders,
+    seats,
+    city,
+    country,
+    location,
+    price,
+    currency,
+    listing_type,
+    status,
+    main_image_url,
+    image_urls,
+    rental_price_per_day,
+    rental_price_per_week,
+    rental_price_per_month,
+    rental_price_per_3months,
+    rental_price_per_6months,
+    rental_price_per_year,
+    created_at
+  ''';
+
   // دالة البحث عن السيارات من Supabase
-  Future<List<Map<String, dynamic>>> searchCars({
+  Future<PaginatedResult<Map<String, dynamic>>> searchCars({
     required String query,
     required SearchState filters,
+    required int offset,
+    required int pageSize,
   }) async {
     final normalizedQuery = query.trim();
 
     try {
       var queryBuilder = SupabaseService.client
           .from('cars')
-          .select('*')
+          .select(normalizedQuery.isEmpty
+              ? _summaryColumns
+              : '$_summaryColumns, description')
           // تشمل 'active' و 'available' لدعم بيانات قديمة
-          .inFilter('status', SupabaseService.publicCarStatuses).eq(
-              'approval_status', SupabaseService.approvedApprovalStatus);
+          .inFilter('status', SupabaseService.publicCarStatuses)
+          .eq('approval_status', SupabaseService.approvedApprovalStatus);
 
       // تجميع شروط OR (بحث نصي + ألوان)
       final List<String> orConditions = [];
@@ -191,17 +230,23 @@ class SearchFilterService {
       }
 
       // ترتيب حسب اختيار المستخدم
-      final response = await queryBuilder.order(
-        (filters.sortBy).isNotEmpty ? filters.sortBy : 'created_at',
-        ascending: filters.sortAsc,
+      final response = await queryBuilder
+          .order(
+            (filters.sortBy).isNotEmpty ? filters.sortBy : 'created_at',
+            ascending: filters.sortAsc,
+          )
+          .order('id', ascending: filters.sortAsc)
+          .range(offset, offset + pageSize);
+      final rows = List<Map<String, dynamic>>.from(response as List);
+      final hasMore = rows.length > pageSize;
+      final pageRows = hasMore ? rows.take(pageSize).toList() : rows;
+      final cars = _filterCarsBySearchQuery(pageRows, normalizedQuery);
+      return PaginatedResult(
+        items: cars,
+        nextOffset: offset + pageRows.length,
+        hasMore: hasMore,
       );
-      final cars = (response as List).cast<Map<String, dynamic>>();
-      return _filterCarsBySearchQuery(cars, normalizedQuery);
     } catch (e) {
-      if (normalizedQuery.isNotEmpty) {
-        final fallbackCars = await searchCars(query: '', filters: filters);
-        return _filterCarsBySearchQuery(fallbackCars, normalizedQuery);
-      }
       rethrow;
     }
   }
@@ -411,7 +456,8 @@ class SearchFilterService {
       if (userId != null && userId.isNotEmpty) {
         owner = await SupabaseService.client
             .from('users')
-            .select('*')
+            .select(
+                'id, full_name, email, phone_number, location, city, country, is_dealer, dealer_name, rating, total_reviews')
             .eq('id', userId)
             .maybeSingle();
       }
@@ -442,7 +488,7 @@ class SearchFilterService {
     try {
       var queryBuilder = SupabaseService.client
           .from('cars')
-          .select('*')
+          .select(_summaryColumns)
           .neq('id', currentCarId) // استبعاد السيارة الحالية
           .inFilter('status',
               SupabaseService.publicCarStatuses) // فقط السيارات المنشورة

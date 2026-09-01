@@ -25,7 +25,7 @@ class RecommendedSection extends StatelessWidget {
         Padding(
           padding: HWEdgeInsetsDirectional.only(start: 24, top: 20, bottom: 20),
           child: AppText(
-       LocaleKeys.recommended     ,
+            LocaleKeys.recommended,
             style: context.textTheme.bodyMedium.s20.sb,
           ),
         ),
@@ -55,6 +55,12 @@ class RecommendedSection extends StatelessWidget {
                       scrollDirection: Axis.horizontal,
                       padding: HWEdgeInsetsDirectional.only(start: 14),
                       cars: cars,
+                      hasMore: state.recommendedHasMore,
+                      isLoadingMore: state.isRecommendedLoadingMore,
+                      loadMoreError: state.recommendedLoadMoreError,
+                      onLoadMore: context.read<HomeCubit>().loadMoreRecommended,
+                      onRetryLoadMore:
+                          context.read<HomeCubit>().loadMoreRecommended,
                     ),
                   );
                 }
@@ -68,7 +74,7 @@ class RecommendedSection extends StatelessWidget {
             },
           ),
         ),
-        SizedBox(
+        const SizedBox(
           height: 5,
         )
       ],

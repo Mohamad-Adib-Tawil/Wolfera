@@ -523,29 +523,18 @@ class ChatService {
   /// حساب عدد الرسائل غير المقروءة لمستخدم
   Future<int> getUnreadCount(String userId) async {
     try {
-      // جلب كل المحادثات
+      // getUserConversations already selects the role-specific counters. Do
+      // not issue one messages query per conversation (N+1 on every startup).
       final conversations = await getUserConversations(userId);
       int totalUnread = 0;
 
       for (final conv in conversations) {
-        final conversationId = conv['id']?.toString();
-        if (conversationId == null) continue;
-
-        // حساب الرسائل غير المقروءة من جدول messages مباشرة
-        try {
-          final response = await _client
-              .from('messages')
-              .select('id')
-              .eq('conversation_id', conversationId)
-              .neq('sender_id', userId) // رسائل من الآخرين فقط
-              .isFilter('read_at', null); // غير مقروءة
-
-          final count = response.length;
-          totalUnread += count;
-        } catch (e) {
-          print(
-              '❌ [DEBUG] Error counting messages for conv $conversationId: $e');
-        }
+        final isBuyer = conv['buyer_id']?.toString() == userId;
+        final rawCount =
+            isBuyer ? conv['buyer_unread_count'] : conv['seller_unread_count'];
+        totalUnread += rawCount is num
+            ? rawCount.toInt()
+            : int.tryParse(rawCount?.toString() ?? '') ?? 0;
       }
 
       print('🔍 [DEBUG] Total unread messages: $totalUnread');

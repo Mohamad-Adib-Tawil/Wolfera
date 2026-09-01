@@ -30,6 +30,13 @@ import '../../features/auth/domain/use_cases/verification_usecase.dart'
 import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
 import '../../features/chat/presentation/manager/chat_cubit.dart' as _i770;
 import '../../features/home/data/datasources/home_datasource.dart' as _i1055;
+import '../../features/home/data/datasources/home_remote_data_source.dart'
+    as _i362;
+import '../../features/home/data/repositories/home_repository_impl.dart'
+    as _i76;
+import '../../features/home/domain/repositories/home_repository.dart' as _i0;
+import '../../features/home/domain/usecases/get_recommended_cars_page.dart'
+    as _i331;
 import '../../features/home/presentation/manager/home_cubit/home_cubit.dart'
     as _i535;
 import '../../features/my_car/data/data_sources/my_car_datasouce.dart' as _i533;
@@ -71,7 +78,8 @@ Future<_i174.GetIt> $initGetIt(
     () => appModule.sharedPreferences(),
     preResolve: true,
   );
-  gh.lazySingleton<_i535.HomeCubit>(() => _i535.HomeCubit());
+  gh.lazySingleton<_i362.HomeRemoteDataSource>(
+      () => _i362.HomeRemoteDataSource());
   gh.lazySingleton<_i986.NotificationsCubit>(() => _i986.NotificationsCubit());
   gh.lazySingleton<_i207.ChatService>(() => _i207.ChatService());
   gh.lazySingleton<_i749.SearchFilterService>(
@@ -93,14 +101,20 @@ Future<_i174.GetIt> $initGetIt(
   gh.factory<_i483.PrefsRepository>(
       () => _i210.PrefsRepositoryImpl(gh<_i460.SharedPreferences>()));
   gh.factory<_i265.ClientApi>(() => _i265.ClientApi(gh<_i361.Dio>()));
+  gh.lazySingleton<_i0.HomeRepository>(
+      () => _i76.HomeRepositoryImpl(gh<_i362.HomeRemoteDataSource>()));
   gh.factory<_i419.AuthDatasource>(
       () => _i419.AuthDatasource(gh<_i483.PrefsRepository>()));
   gh.singleton<_i224.AppManagerCubit>(
       () => _i224.AppManagerCubit(gh<_i483.PrefsRepository>()));
+  gh.lazySingleton<_i331.GetRecommendedCarsPage>(
+      () => _i331.GetRecommendedCarsPage(gh<_i0.HomeRepository>()));
   gh.factory<_i1055.HomeDatasource>(
       () => _i1055.HomeDatasource(clientApi: gh<_i265.ClientApi>()));
   gh.factory<_i200.NotificationsDatasource>(
       () => _i200.NotificationsDatasource(clientApi: gh<_i265.ClientApi>()));
+  gh.lazySingleton<_i535.HomeCubit>(
+      () => _i535.HomeCubit(gh<_i331.GetRecommendedCarsPage>()));
   gh.factory<_i957.RegisterUsecase>(
       () => _i957.RegisterUsecase(gh<_i419.AuthDatasource>()));
   gh.factory<_i1012.LoginUsecase>(

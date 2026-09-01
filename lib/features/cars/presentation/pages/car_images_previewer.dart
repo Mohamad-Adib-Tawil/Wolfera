@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:photo_view/photo_view.dart';
@@ -30,9 +31,10 @@ class _CarImagesPreviewerState extends State<CarImagesPreviewer> {
   @override
   void initState() {
     super.initState();
-    selectedIndex = (widget.initialIndex >= 0 && widget.initialIndex < _images.length)
-        ? widget.initialIndex
-        : 0;
+    selectedIndex =
+        (widget.initialIndex >= 0 && widget.initialIndex < _images.length)
+            ? widget.initialIndex
+            : 0;
     pageController = PageController(initialPage: selectedIndex);
     _shouldAnimateEntrance = !_didAnimateOnce;
     _didAnimateOnce = true;
@@ -43,6 +45,7 @@ class _CarImagesPreviewerState extends State<CarImagesPreviewer> {
     pageController.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -84,11 +87,11 @@ class _CarImagesPreviewerState extends State<CarImagesPreviewer> {
             scrollPhysics: const BouncingScrollPhysics(),
             builder: (BuildContext context, int index) {
               final src = _images[index];
-              final isNetwork = src.startsWith('http://') || src.startsWith('https://');
+              final isNetwork =
+                  src.startsWith('http://') || src.startsWith('https://');
               final ImageProvider<Object> provider = (isNetwork
-                      ? NetworkImage(src)
-                      : AssetImage(src))
-                  as ImageProvider<Object>;
+                  ? CachedNetworkImageProvider(src)
+                  : AssetImage(src)) as ImageProvider<Object>;
               return PhotoViewGalleryPageOptions(
                 imageProvider: provider,
                 initialScale: PhotoViewComputedScale.contained,
@@ -127,7 +130,8 @@ class _CarImagesPreviewerState extends State<CarImagesPreviewer> {
             itemBuilder: (context, index) {
               final isSelected = selectedIndex == index;
               final src = _images[index];
-              final isNetwork = src.startsWith('http://') || src.startsWith('https://');
+              final isNetwork =
+                  src.startsWith('http://') || src.startsWith('https://');
               return GestureDetector(
                 onTap: () {
                   setState(() {
@@ -150,11 +154,26 @@ class _CarImagesPreviewerState extends State<CarImagesPreviewer> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: isNetwork
-                        ? Image.network(
-                            src,
+                        ? CachedNetworkImage(
+                            imageUrl: src,
                             width: 110.w,
                             height: 70.h,
                             fit: BoxFit.cover,
+                            memCacheWidth:
+                                (110.w * MediaQuery.devicePixelRatioOf(context))
+                                    .round(),
+                            memCacheHeight:
+                                (70.h * MediaQuery.devicePixelRatioOf(context))
+                                    .round(),
+                            placeholder: (_, __) => const ColoredBox(
+                              color: Colors.black26,
+                            ),
+                            errorWidget: (_, __, ___) => Image.asset(
+                              Assets.imagesCar1,
+                              width: 110.w,
+                              height: 70.h,
+                              fit: BoxFit.cover,
+                            ),
                           )
                         : Image.asset(
                             src,

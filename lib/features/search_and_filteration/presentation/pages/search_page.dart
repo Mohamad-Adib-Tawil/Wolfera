@@ -80,10 +80,14 @@ class _SearcgPageState extends State<SearchPage> {
 
   @override
   void initState() {
+    super.initState();
     _searchCubit = GetIt.I<SearchCubit>();
     _shouldAnimateEntrance = !_didAnimateOnce;
     _didAnimateOnce = true;
-    super.initState();
+    if (_searchCubit.state.searchResults.isEmpty &&
+        !_searchCubit.state.isSearching) {
+      _searchCubit.searchCars();
+    }
   }
 
   @override
@@ -93,36 +97,133 @@ class _SearcgPageState extends State<SearchPage> {
       child: SafeArea(
         child: Scaffold(
           body: CenteredContent(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              25.verticalSpace,
-              _shouldAnimateEntrance
-                  ? _DelayedFadeSlide(
-                      delay: const Duration(milliseconds: 80),
-                      duration: const Duration(milliseconds: 1000),
-                      beginOffset: const Offset(0, -0.24),
-                      child: const SearchItemsBar(),
-                    )
-                  : const SearchItemsBar(),
-              16.verticalSpace,
-              _shouldAnimateEntrance
-                  ? _DelayedFadeSlide(
-                      delay: const Duration(milliseconds: 180),
-                      duration: const Duration(milliseconds: 1000),
-                      beginOffset: const Offset(0, -0.24),
-                      child: const SearchFiltersSection(),
-                    )
-                  : const SearchFiltersSection(),
-              14.verticalSpace,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                25.verticalSpace,
+                _shouldAnimateEntrance
+                    ? _DelayedFadeSlide(
+                        delay: const Duration(milliseconds: 80),
+                        duration: const Duration(milliseconds: 1000),
+                        beginOffset: const Offset(0, -0.24),
+                        child: const SearchItemsBar(),
+                      )
+                    : const SearchItemsBar(),
+                16.verticalSpace,
+                _shouldAnimateEntrance
+                    ? _DelayedFadeSlide(
+                        delay: const Duration(milliseconds: 180),
+                        duration: const Duration(milliseconds: 1000),
+                        beginOffset: const Offset(0, -0.24),
+                        child: const SearchFiltersSection(),
+                      )
+                    : const SearchFiltersSection(),
+                14.verticalSpace,
 
-              // عرض عدد النتائج
-              _shouldAnimateEntrance
-                  ? _DelayedFadeSlide(
-                      delay: const Duration(milliseconds: 300),
-                      duration: const Duration(milliseconds: 1000),
-                      beginOffset: const Offset(0, -0.24),
-                      child: BlocBuilder<SearchCubit, SearchState>(
+                // عرض عدد النتائج
+                _shouldAnimateEntrance
+                    ? _DelayedFadeSlide(
+                        delay: const Duration(milliseconds: 300),
+                        duration: const Duration(milliseconds: 1000),
+                        beginOffset: const Offset(0, -0.24),
+                        child: BlocBuilder<SearchCubit, SearchState>(
+                          builder: (context, state) {
+                            final resultsCount = state.searchResults.length;
+                            final hasActiveFilters =
+                                state.activeFilterCount() > 0;
+
+                            return Padding(
+                              padding: HWEdgeInsets.symmetric(horizontal: 23),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: AppText(
+                                      resultsCount > 0
+                                          ? '$resultsCount ${'cars_found'.tr()}'
+                                          : 'search_or_filters'.tr(),
+                                      translation: false,
+                                      style: context
+                                          .textTheme.titleMedium?.s13.m
+                                          .withColor(AppColors.white),
+                                    ),
+                                  ),
+                                  Flexible(
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (hasActiveFilters) ...[
+                                            InkWell(
+                                              onTap: () => _searchCubit
+                                                  .resetAllFilters(),
+                                              borderRadius:
+                                                  BorderRadius.circular(20).r,
+                                              child: Container(
+                                                padding: HWEdgeInsets.all(8),
+                                                decoration: BoxDecoration(
+                                                  border: Border.all(
+                                                      color: AppColors.primary,
+                                                      width: 0.7),
+                                                  borderRadius:
+                                                      BorderRadius.circular(20)
+                                                          .r,
+                                                ),
+                                                child: Icon(
+                                                  Icons.filter_alt_off_rounded,
+                                                  size: 16.r,
+                                                  color: AppColors.primary,
+                                                ),
+                                              ),
+                                            ),
+                                            12.horizontalSpace,
+                                          ],
+                                          InkWell(
+                                            borderRadius:
+                                                BorderRadius.circular(18).r,
+                                            onTap: () =>
+                                                _showSortSheet(context),
+                                            child: Padding(
+                                              padding: HWEdgeInsets.symmetric(
+                                                  horizontal: 8, vertical: 6),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.sort_outlined,
+                                                    size: 14.r,
+                                                  ),
+                                                  6.horizontalSpace,
+                                                  AppText(
+                                                    "sort_by",
+                                                    style: context.textTheme
+                                                        .titleMedium?.s13.m
+                                                        .withColor(
+                                                            AppColors.white),
+                                                  ),
+                                                  2.horizontalSpace,
+                                                  Icon(
+                                                    Icons.expand_more,
+                                                    size: 14.r,
+                                                    color: AppColors.white,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      )
+                    : BlocBuilder<SearchCubit, SearchState>(
                         builder: (context, state) {
                           final resultsCount = state.searchResults.length;
                           final hasActiveFilters =
@@ -133,194 +234,199 @@ class _SearcgPageState extends State<SearchPage> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Expanded(
-                                  child: AppText(
-                                    resultsCount > 0
-                                        ? '$resultsCount ${'cars_found'.tr()}'
-                                        : 'search_or_filters'.tr(),
-                                    translation: false,
-                                    style: context.textTheme.titleMedium?.s13.m
-                                        .withColor(AppColors.white),
-                                  ),
+                                AppText(
+                                  resultsCount > 0
+                                      ? '$resultsCount ${'cars_found'.tr()}'
+                                      : 'search_or_filters'.tr(),
+                                  translation: false,
+                                  style: context.textTheme.titleMedium?.s13.m
+                                      .withColor(AppColors.white),
                                 ),
-                                Flexible(
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (hasActiveFilters) ...[
-                                          InkWell(
-                                            onTap: () =>
-                                                _searchCubit.resetAllFilters(),
+                                Row(
+                                  children: [
+                                    if (hasActiveFilters) ...[
+                                      AppElevatedButton(
+                                        onPressed: () =>
+                                            _searchCubit.resetAllFilters(),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.transparent,
+                                          elevation: 0,
+                                          shadowColor: Colors.transparent,
+                                          side: const BorderSide(
+                                              color: AppColors.primary,
+                                              width: 0.7),
+                                          padding: HWEdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 6),
+                                          shape: RoundedRectangleBorder(
                                             borderRadius:
                                                 BorderRadius.circular(20).r,
-                                            child: Container(
-                                              padding: HWEdgeInsets.all(8),
-                                              decoration: BoxDecoration(
-                                                border: Border.all(
-                                                    color: AppColors.primary,
-                                                    width: 0.7),
-                                                borderRadius:
-                                                    BorderRadius.circular(20).r,
-                                              ),
-                                              child: Icon(
-                                                Icons.filter_alt_off_rounded,
-                                                size: 16.r,
-                                                color: AppColors.primary,
-                                              ),
-                                            ),
-                                          ),
-                                          12.horizontalSpace,
-                                        ],
-                                        InkWell(
-                                          borderRadius:
-                                              BorderRadius.circular(18).r,
-                                          onTap: () => _showSortSheet(context),
-                                          child: Padding(
-                                            padding: HWEdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 6),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Icons.sort_outlined,
-                                                  size: 14.r,
-                                                ),
-                                                6.horizontalSpace,
-                                                AppText(
-                                                  "sort_by",
-                                                  style: context.textTheme
-                                                      .titleMedium?.s13.m
-                                                      .withColor(
-                                                          AppColors.white),
-                                                ),
-                                                2.horizontalSpace,
-                                                Icon(
-                                                  Icons.expand_more,
-                                                  size: 14.r,
-                                                  color: AppColors.white,
-                                                ),
-                                              ],
-                                            ),
                                           ),
                                         ),
-                                      ],
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.filter_alt_off_rounded,
+                                              size: 14.r,
+                                              color: AppColors.primary,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      12.horizontalSpace,
+                                    ],
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(18).r,
+                                      onTap: () => _showSortSheet(context),
+                                      child: Padding(
+                                        padding: HWEdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 6),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.sort_outlined,
+                                              size: 14.r,
+                                            ),
+                                            6.horizontalSpace,
+                                            AppText(
+                                              "sort_by",
+                                              style: context
+                                                  .textTheme.titleMedium?.s13.m
+                                                  .withColor(AppColors.white),
+                                            ),
+                                            2.horizontalSpace,
+                                            Icon(
+                                              Icons.expand_more,
+                                              size: 14.r,
+                                              color: AppColors.white,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
+                                  ],
+                                )
                               ],
                             ),
                           );
                         },
                       ),
-                    )
-                  : BlocBuilder<SearchCubit, SearchState>(
-                      builder: (context, state) {
-                        final resultsCount = state.searchResults.length;
-                        final hasActiveFilters = state.activeFilterCount() > 0;
 
-                        return Padding(
-                          padding: HWEdgeInsets.symmetric(horizontal: 23),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              AppText(
-                                resultsCount > 0
-                                    ? '$resultsCount ${'cars_found'.tr()}'
-                                    : 'search_or_filters'.tr(),
-                                translation: false,
-                                style: context.textTheme.titleMedium?.s13.m
-                                    .withColor(AppColors.white),
-                              ),
-                              Row(
-                                children: [
-                                  if (hasActiveFilters) ...[
-                                    AppElevatedButton(
-                                      onPressed: () =>
-                                          _searchCubit.resetAllFilters(),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.transparent,
-                                        elevation: 0,
-                                        shadowColor: Colors.transparent,
-                                        side: const BorderSide(
-                                            color: AppColors.primary,
-                                            width: 0.7),
-                                        padding: HWEdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 6),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(20).r,
+                _shouldAnimateEntrance
+                    ? _DelayedFadeSlide(
+                        delay: const Duration(milliseconds: 420),
+                        duration: const Duration(milliseconds: 1000),
+                        beginOffset: const Offset(0, -0.24),
+                        child: const CustomDivider(indent: 10, endIndent: 10),
+                      )
+                    : const CustomDivider(indent: 10, endIndent: 10),
+
+                // عرض النتائج
+                Expanded(
+                  child: _shouldAnimateEntrance
+                      ? _DelayedFadeSlide(
+                          delay: const Duration(milliseconds: 540),
+                          duration: const Duration(milliseconds: 1000),
+                          beginOffset: const Offset(-0.24, 0),
+                          child: BlocBuilder<SearchCubit, SearchState>(
+                            builder: (context, state) {
+                              // حالة الخطأ
+                              if (state.searchError != null) {
+                                return Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      AppText(
+                                        'error'.tr(
+                                            args: [state.searchError ?? '']),
+                                        style: context.textTheme.bodyMedium
+                                            ?.withColor(AppColors.white),
+                                        translation: false,
+                                      ),
+                                      20.verticalSpace,
+                                      ElevatedButton(
+                                        onPressed: () {
+                                          _searchCubit.searchCars();
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          minimumSize: const Size(0, 0),
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
                                         ),
+                                        child: AppText('Retry'.tr()),
                                       ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.filter_alt_off_rounded,
-                                            size: 14.r,
-                                            color: AppColors.primary,
-                                          ),
-                                        ],
+                                    ],
+                                  ),
+                                );
+                              }
+
+                              // التحقق من وجود فلاتر نشطة
+                              final hasActiveFilters =
+                                  state.activeFilterCount() > 0;
+                              final hasSearchQuery =
+                                  state.searchQuery.isNotEmpty;
+
+                              // حالة عدم وجود نص بحث ولا فلاتر، لكن لا تظهر العنصر الفارغ إذا كانت هناك نتائج
+                              if (!hasSearchQuery &&
+                                  !hasActiveFilters &&
+                                  state.searchResults.isEmpty) {
+                                return Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.search,
+                                        size: 80.r,
+                                        color: AppColors.white
+                                            .withValues(alpha: 0.3),
                                       ),
-                                    ),
-                                    12.horizontalSpace,
-                                  ],
-                                  InkWell(
-                                    borderRadius: BorderRadius.circular(18).r,
-                                    onTap: () => _showSortSheet(context),
-                                    child: Padding(
-                                      padding: HWEdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 6),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.sort_outlined,
-                                            size: 14.r,
-                                          ),
-                                          6.horizontalSpace,
-                                          AppText(
-                                            "sort_by",
-                                            style: context
-                                                .textTheme.titleMedium?.s13.m
-                                                .withColor(AppColors.white),
-                                          ),
-                                          2.horizontalSpace,
-                                          Icon(
-                                            Icons.expand_more,
-                                            size: 14.r,
-                                            color: AppColors.white,
-                                          ),
-                                        ],
+                                      20.verticalSpace,
+                                      AppText(
+                                        'search_or_filters',
+                                        style: context.textTheme.bodyLarge
+                                            ?.withColor(AppColors.white
+                                                .withValues(alpha: 0.6)),
                                       ),
+                                    ],
+                                  ),
+                                );
+                              }
+
+                              // حالة عدم وجود نتائج
+                              if (state.searchResults.isEmpty) {
+                                return SingleChildScrollView(
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        AppEmptyState.foodsEmpty(),
+                                      ],
                                     ),
                                   ),
-                                ],
-                              )
-                            ],
+                                );
+                              }
+
+                              // عرض النتائج
+                              return CarsListViewBuilder(
+                                scrollDirection: Axis.vertical,
+                                padding: HWEdgeInsetsDirectional.only(
+                                  start: 8,
+                                  end: 8,
+                                  top: 12,
+                                ),
+                                cars: state.searchResults,
+                                hasMore: state.hasMore,
+                                isLoadingMore: state.isLoadingMore,
+                                loadMoreError: state.loadMoreError,
+                                onLoadMore: _searchCubit.loadMore,
+                                onRetryLoadMore: _searchCubit.retryLoadMore,
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
-
-              _shouldAnimateEntrance
-                  ? _DelayedFadeSlide(
-                      delay: const Duration(milliseconds: 420),
-                      duration: const Duration(milliseconds: 1000),
-                      beginOffset: const Offset(0, -0.24),
-                      child: const CustomDivider(indent: 10, endIndent: 10),
-                    )
-                  : const CustomDivider(indent: 10, endIndent: 10),
-
-              // عرض النتائج
-              Expanded(
-                child: _shouldAnimateEntrance
-                    ? _DelayedFadeSlide(
-                        delay: const Duration(milliseconds: 540),
-                        duration: const Duration(milliseconds: 1000),
-                        beginOffset: const Offset(-0.24, 0),
-                        child: BlocBuilder<SearchCubit, SearchState>(
+                        )
+                      : BlocBuilder<SearchCubit, SearchState>(
                           builder: (context, state) {
                             // حالة الخطأ
                             if (state.searchError != null) {
@@ -406,101 +512,17 @@ class _SearcgPageState extends State<SearchPage> {
                                 top: 12,
                               ),
                               cars: state.searchResults,
+                              hasMore: state.hasMore,
+                              isLoadingMore: state.isLoadingMore,
+                              loadMoreError: state.loadMoreError,
+                              onLoadMore: _searchCubit.loadMore,
+                              onRetryLoadMore: _searchCubit.retryLoadMore,
                             );
                           },
                         ),
-                      )
-                    : BlocBuilder<SearchCubit, SearchState>(
-                        builder: (context, state) {
-                          // حالة الخطأ
-                          if (state.searchError != null) {
-                            return Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  AppText(
-                                    'error'.tr(args: [state.searchError ?? '']),
-                                    style: context.textTheme.bodyMedium
-                                        ?.withColor(AppColors.white),
-                                    translation: false,
-                                  ),
-                                  20.verticalSpace,
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      _searchCubit.searchCars();
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      minimumSize: const Size(0, 0),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: AppText('Retry'.tr()),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-
-                          // التحقق من وجود فلاتر نشطة
-                          final hasActiveFilters =
-                              state.activeFilterCount() > 0;
-                          final hasSearchQuery = state.searchQuery.isNotEmpty;
-
-                          // حالة عدم وجود نص بحث ولا فلاتر، لكن لا تظهر العنصر الفارغ إذا كانت هناك نتائج
-                          if (!hasSearchQuery &&
-                              !hasActiveFilters &&
-                              state.searchResults.isEmpty) {
-                            return Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.search,
-                                    size: 80.r,
-                                    color:
-                                        AppColors.white.withValues(alpha: 0.3),
-                                  ),
-                                  20.verticalSpace,
-                                  AppText(
-                                    'search_or_filters',
-                                    style: context.textTheme.bodyLarge
-                                        ?.withColor(AppColors.white
-                                            .withValues(alpha: 0.6)),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }
-
-                          // حالة عدم وجود نتائج
-                          if (state.searchResults.isEmpty) {
-                            return SingleChildScrollView(
-                              child: Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    AppEmptyState.foodsEmpty(),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }
-
-                          // عرض النتائج
-                          return CarsListViewBuilder(
-                            scrollDirection: Axis.vertical,
-                            padding: HWEdgeInsetsDirectional.only(
-                              start: 8,
-                              end: 8,
-                              top: 12,
-                            ),
-                            cars: state.searchResults,
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

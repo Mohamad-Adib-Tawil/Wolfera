@@ -80,7 +80,7 @@ class CityDropdown extends StatelessWidget {
       return idx == -1 ? null : item.substring(idx + 3);
     }
 
-    return AppDropdownSearch<String?> (
+    return AppDropdownSearch<String?>(
       items: items,
       itemAsString: (item) => item!,
       selectedItem: selected,
@@ -128,7 +128,8 @@ class CityDropdown extends StatelessWidget {
                   'worldwide'.tr(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.titleSmall.b.withColor(AppColors.white),
+                  style:
+                      context.textTheme.titleSmall.b.withColor(AppColors.white),
                 ),
               ),
             ],
@@ -165,7 +166,8 @@ class CityDropdown extends StatelessWidget {
                 label == 'worldwide'.tr() ? 'worldwide'.tr() : displayText,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.textTheme.titleSmall.b.withColor(AppColors.white),
+                style:
+                    context.textTheme.titleSmall.b.withColor(AppColors.white),
               ),
             ),
           ],
@@ -189,7 +191,9 @@ class CityDropdown extends StatelessWidget {
               : CarValueTranslator.translateCity(region, country: cName);
           final displayText = isWw
               ? 'worldwide'.tr()
-              : (region == null ? localizedCountry : '$localizedCountry - ${translatedRegion ?? region}');
+              : (region == null
+                  ? localizedCountry
+                  : '$localizedCountry - ${translatedRegion ?? region}');
           return Padding(
             padding: HWEdgeInsets.symmetric(horizontal: 16.0, vertical: 12),
             child: Row(
@@ -206,7 +210,9 @@ class CityDropdown extends StatelessWidget {
                     ),
                   ),
                 10.horizontalSpace,
-                Expanded(child: Text(displayText, style: context.textTheme.labelLarge.m)),
+                Expanded(
+                    child: Text(displayText,
+                        style: context.textTheme.labelLarge.m)),
                 if (isSelected) const Icon(Icons.done_rounded)
               ],
             ),

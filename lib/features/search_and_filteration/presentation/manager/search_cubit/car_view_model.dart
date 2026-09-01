@@ -2,8 +2,6 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 
-
-
 // class CarViewModel extends Equatable {
 //   final Car car;
 //   ValueNotifier<bool> isFavorite;

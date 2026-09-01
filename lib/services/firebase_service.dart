@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:wolfera/services/supabase_service.dart';
 import 'package:wolfera/services/push_messaging_service.dart';
 
@@ -15,8 +17,12 @@ class AppService {
   static Future<void> initializeApp() async {
     if (_initialized) return;
     await SupabaseService.initialize();
-    await PushMessagingService.initialize();
     _initialized = true;
+
+    // FCM/local-notification setup is independent from the first frame. Start
+    // it in the background so a slow permissions or Firebase handshake cannot
+    // delay runApp(). PushMessagingService handles its own failures.
+    unawaited(PushMessagingService.initialize().catchError((_) {}));
   }
 
   // Notification methods can be implemented with local notifications

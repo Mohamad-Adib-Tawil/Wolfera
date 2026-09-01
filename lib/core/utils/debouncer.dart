@@ -6,8 +6,13 @@ class Debounce {
 
   Debounce({this.delay = const Duration(milliseconds: 500)});
 
-  run(Function action) {
+  void run(void Function() action) {
     _timer?.cancel();
-    _timer = Timer(delay, action as void Function());
+    _timer = Timer(delay, action);
+  }
+
+  void dispose() {
+    _timer?.cancel();
+    _timer = null;
   }
 }

@@ -13,6 +13,7 @@ class AppSettingsService {
   bool _isSyriaHidden = false;
   bool _requireCarApproval = false;
   bool _isInitialized = false;
+  Future<void>? _initialization;
 
   /// هل سوريا مخفية حالياً؟
   bool get isSyriaHidden => _isSyriaHidden;
@@ -24,7 +25,16 @@ class AppSettingsService {
   bool get isInitialized => _isInitialized;
 
   /// تحميل الإعدادات من Supabase مرة واحدة عند بدء التطبيق
-  Future<void> initialize() async {
+  Future<void> initialize() {
+    if (_isInitialized) return Future<void>.value();
+    return _initialization ??= _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    if (!SupabaseService.isInitialized) {
+      _isInitialized = true;
+      return;
+    }
     try {
       print('📋 Loading app settings from Supabase...');
 
@@ -146,6 +156,7 @@ class AppSettingsService {
   /// إعادة تحميل الإعدادات (في حال احتجنا تحديث يدوي)
   Future<void> refresh() async {
     _isInitialized = false;
+    _initialization = null;
     await initialize();
   }
 

@@ -7,18 +7,20 @@ import 'package:wolfera/services/app_settings_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:wolfera/features/app/domin/repositories/prefs_repository.dart';
 import 'package:wolfera/core/constants/locations_data.dart';
+import 'package:wolfera/features/home/domain/usecases/get_recommended_cars_page.dart';
 
 part 'home_state.dart';
 
 @lazySingleton
 class HomeCubit extends Cubit<HomeState> {
-  // final GetHomeDataUsecase _getHomeDataUsecase;
+  HomeCubit(this._getRecommendedCarsPage) : super(const HomeState());
 
-  HomeCubit(
-      // this._getHomeDataUsecase, this._favoriteItemToggleUsecase,
-      //   this._favoritecarToggleUsecase
-      )
-      : super(const HomeState());
+  static const recommendedPageSize = 10;
+  static const _cacheTtl = Duration(minutes: 2);
+
+  final GetRecommendedCarsPage _getRecommendedCarsPage;
+  int _recommendedRequestGeneration = 0;
+  DateTime? _recommendedFetchedAt;
 
   void getRentalCars() async {
     print('\n🚗 HomeCubit: Fetching RENTAL cars from Supabase...');
@@ -87,58 +89,142 @@ class HomeCubit extends Cubit<HomeState> {
     emit(state.copyWith(rentalCarsState: PageState.loaded(data: rentalCars)));
   }
 
-  void getHomeData() async {
-    print('\n🏠 HomeCubit: Fetching FEATURED cars from Supabase...');
-    emit(state.copyWith(carsState: const PageState.loading()));
-    try {
-      // Fetch FEATURED cars only for RecommendedSection
-      final cars = await SupabaseService.getFeaturedCars();
-      print('📊 HomeCubit: Fetched ${cars.length} FEATURED cars from database');
-
-      // Optionally show only active/available featured cars; if none, fall back to all featured
-      final filtered = cars
-          .where((e) => (e['status']?.toString().toLowerCase() ?? '')
-              .contains('available'))
-          .toList();
-
-      var finalList = filtered.isEmpty ? cars : filtered;
-      // تطبيق فلترة سوريا
-      finalList = AppSettingsService.instance.filterCars(finalList);
-
-      // تطبيق فلترة البلد/المدينة المحددين من المستخدم
-      try {
-        final prefs = GetIt.I<PrefsRepository>();
-        if (!prefs.isWorldwide) {
-          final code = prefs.selectedCountryCode;
-          final region = prefs.selectedRegionOrCity;
-
-          // إذا تم تحديد محافظة/مدينة، فلتر حسب المحافظة فقط (لأنها أكثر تحديداً)
-          if (region != null && region.isNotEmpty) {
-            finalList = finalList
-                .where((e) => (e['city']?.toString() ?? '') == region)
-                .toList();
-          } else {
-            // إذا لم يتم تحديد محافظة، فلتر حسب الدولة فقط
-            final countryName =
-                code != null ? LocationsData.findByCode(code)?.name : null;
-            if (countryName != null && countryName.isNotEmpty) {
-              finalList = finalList
-                  .where((e) => (e['country']?.toString() ?? '') == countryName)
-                  .toList();
-            }
-          }
-        }
-      } catch (_) {}
-      print(
-          '✅ HomeCubit: Showing ${finalList.length} featured cars (available subset: ${filtered.length}, after Syria filter)');
-
-      emit(state.copyWith(carsState: PageState.loaded(data: finalList)));
-    } catch (e) {
-      print('❌ HomeCubit: Error fetching cars: $e');
-      emit(state.copyWith(
-          carsState: PageState.error(
-              exception: e is Exception ? e : Exception(e.toString()))));
+  Future<void> getHomeData({bool forceRefresh = false}) async {
+    if (isClosed ||
+        state.isRecommendedLoading ||
+        state.isRecommendedRefreshing) {
+      return;
     }
+
+    final cachedCars = state.carsState.getDataWhenSuccess;
+    final cacheIsFresh = _recommendedFetchedAt != null &&
+        DateTime.now().difference(_recommendedFetchedAt!) < _cacheTtl;
+    if (!forceRefresh && cachedCars != null && cacheIsFresh) return;
+
+    final requestGeneration = ++_recommendedRequestGeneration;
+    final isRefresh = cachedCars != null;
+    emit(state.copyWith(
+      carsState: isRefresh ? state.carsState : const PageState.loading(),
+      isRecommendedLoading: !isRefresh,
+      isRecommendedRefreshing: isRefresh,
+      recommendedLoadMoreError: null,
+    ));
+
+    try {
+      await AppSettingsService.instance.initialize();
+      final location = _selectedLocation();
+      final page = await _getRecommendedCarsPage(
+        offset: 0,
+        pageSize: recommendedPageSize,
+        country: location.$1,
+        city: location.$2,
+      );
+      if (isClosed || requestGeneration != _recommendedRequestGeneration) {
+        return;
+      }
+
+      final cars = _deduplicate(
+        AppSettingsService.instance.filterCars(page.items),
+      );
+      _recommendedFetchedAt = DateTime.now();
+      emit(state.copyWith(
+        carsState: PageState.loaded(data: cars),
+        isRecommendedLoading: false,
+        isRecommendedRefreshing: false,
+        recommendedHasMore: page.hasMore,
+        recommendedNextOffset: page.nextOffset,
+        recommendedLoadMoreError: null,
+      ));
+    } catch (e) {
+      if (isClosed || requestGeneration != _recommendedRequestGeneration) {
+        return;
+      }
+      emit(state.copyWith(
+        carsState: isRefresh
+            ? state.carsState
+            : PageState.error(
+                exception: e is Exception ? e : Exception(e.toString()),
+              ),
+        isRecommendedLoading: false,
+        isRecommendedRefreshing: false,
+      ));
+    }
+  }
+
+  Future<void> loadMoreRecommended() async {
+    if (isClosed ||
+        state.isRecommendedLoadingMore ||
+        state.isRecommendedLoading ||
+        state.isRecommendedRefreshing ||
+        !state.recommendedHasMore) {
+      return;
+    }
+
+    final currentCars = state.carsState.getDataWhenSuccess ?? const [];
+    final requestGeneration = _recommendedRequestGeneration;
+    emit(state.copyWith(
+      isRecommendedLoadingMore: true,
+      recommendedLoadMoreError: null,
+    ));
+
+    try {
+      await AppSettingsService.instance.initialize();
+      final location = _selectedLocation();
+      final page = await _getRecommendedCarsPage(
+        offset: state.recommendedNextOffset,
+        pageSize: recommendedPageSize,
+        country: location.$1,
+        city: location.$2,
+      );
+      if (isClosed || requestGeneration != _recommendedRequestGeneration) {
+        return;
+      }
+
+      final merged = _deduplicate([
+        ...currentCars,
+        ...AppSettingsService.instance.filterCars(page.items),
+      ]);
+      emit(state.copyWith(
+        carsState: PageState.loaded(data: merged),
+        isRecommendedLoadingMore: false,
+        recommendedHasMore: page.hasMore,
+        recommendedNextOffset: page.nextOffset,
+        recommendedLoadMoreError: null,
+      ));
+    } catch (error) {
+      if (isClosed || requestGeneration != _recommendedRequestGeneration) {
+        return;
+      }
+      emit(state.copyWith(
+        isRecommendedLoadingMore: false,
+        recommendedLoadMoreError: error.toString(),
+      ));
+    }
+  }
+
+  (String?, String?) _selectedLocation() {
+    try {
+      final prefs = GetIt.I<PrefsRepository>();
+      if (prefs.isWorldwide) return (null, null);
+      final region = prefs.selectedRegionOrCity;
+      if (region != null && region.isNotEmpty) return (null, region);
+      final code = prefs.selectedCountryCode;
+      return (code == null ? null : LocationsData.findByCode(code)?.name, null);
+    } catch (_) {
+      return (null, null);
+    }
+  }
+
+  List<Map<String, dynamic>> _deduplicate(
+    Iterable<Map<String, dynamic>> cars,
+  ) {
+    final byId = <String, Map<String, dynamic>>{};
+    for (final car in cars) {
+      final id = car['id']?.toString();
+      if (id == null || id.isEmpty) continue;
+      byId[id] = car;
+    }
+    return byId.values.toList(growable: false);
   }
 
   // favoriteCarToggle(CarViewModel car) async {

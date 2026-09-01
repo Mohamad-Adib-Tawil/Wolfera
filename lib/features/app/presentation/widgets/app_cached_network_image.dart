@@ -32,6 +32,11 @@ class AppCachedNetworkImageView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final cacheWidth =
+        width?.isFinite == true ? (width! * pixelRatio).round() : null;
+    final cacheHeight =
+        height?.isFinite == true ? (height! * pixelRatio).round() : null;
     return InkWell(
       onTap: function,
       child: CachedNetworkImage(
@@ -39,6 +44,10 @@ class AppCachedNetworkImageView extends StatelessWidget {
         fit: fit ?? BoxFit.cover,
         width: width,
         height: height,
+        memCacheWidth: cacheWidth,
+        memCacheHeight: cacheHeight,
+        maxWidthDiskCache: cacheWidth,
+        maxHeightDiskCache: cacheHeight,
         placeholder: (context, imageUrl) => Center(
           child: placeHolder,
         ),

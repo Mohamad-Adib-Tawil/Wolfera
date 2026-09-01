@@ -186,63 +186,61 @@ class _MessagesBasePageState extends State<MessagesBasePage> {
                 conv['updated_at'] ??
                 conv['created_at'])
             ?.toString();
+        // getUserConversations already returns the role-specific unread
+        // counter. Reusing it avoids one network request per conversation.
+        final unreadRaw =
+            isBuyer ? conv['buyer_unread_count'] : conv['seller_unread_count'];
+        final unread = unreadRaw is num
+            ? unreadRaw.toInt()
+            : int.tryParse(unreadRaw?.toString() ?? '') ?? 0;
         return Padding(
           padding: HWEdgeInsets.only(top: index == 0 ? 0 : 25),
-          child: FutureBuilder<int>(
-            future: _chatService.getUnreadMessagesForConversation(
-                conv['id']?.toString() ?? '', me),
-            builder: (context, snapshot) {
-              final unread = snapshot.data ?? 0;
-              return Slidable(
-                key: ValueKey('conv-${conv['id']}'),
-                startActionPane: ActionPane(
-                  motion: const StretchMotion(),
-                  extentRatio: 0.25,
-                  children: [
-                    SlidableAction(
-                      onPressed: (_) => _confirmArchive(conv),
-                      backgroundColor:
-                          AppColors.primary.withValues(alpha: 0.18),
-                      foregroundColor: AppColors.primary,
-                      icon: Icons.archive_outlined,
-                      label: 'hide'.tr(),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ],
+          child: Slidable(
+            key: ValueKey('conv-${conv['id']}'),
+            startActionPane: ActionPane(
+              motion: const StretchMotion(),
+              extentRatio: 0.25,
+              children: [
+                SlidableAction(
+                  onPressed: (_) => _confirmArchive(conv),
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.18),
+                  foregroundColor: AppColors.primary,
+                  icon: Icons.archive_outlined,
+                  label: 'hide'.tr(),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                endActionPane: ActionPane(
-                  motion: const StretchMotion(),
-                  extentRatio: 0.25,
-                  children: [
-                    SlidableAction(
-                      onPressed: (_) => _confirmArchive(conv),
-                      backgroundColor:
-                          AppColors.primary.withValues(alpha: 0.18),
-                      foregroundColor: AppColors.primary,
-                      icon: Icons.archive_outlined,
-                      label: 'hide'.tr(),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ],
+              ],
+            ),
+            endActionPane: ActionPane(
+              motion: const StretchMotion(),
+              extentRatio: 0.25,
+              children: [
+                SlidableAction(
+                  onPressed: (_) => _confirmArchive(conv),
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.18),
+                  foregroundColor: AppColors.primary,
+                  icon: Icons.archive_outlined,
+                  label: 'hide'.tr(),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: ChatItem(
-                  index: index,
-                  title: otherName,
-                  subtitle: subtitle.isNotEmpty ? subtitle : null,
-                  avatarUrl: otherAvatar,
-                  timeText: timeText,
-                  unreadCount: unread,
-                  onTap: () => _openConversation(
-                    conv,
-                    otherId: otherId ?? other?['id']?.toString(),
-                    otherName: otherName,
-                    otherAvatar: otherAvatar,
-                  ),
-                  onLongPressStart: (details) =>
-                      _showConversationFocusMenu(details.globalPosition, conv),
-                ),
-              );
-            },
+              ],
+            ),
+            child: ChatItem(
+              index: index,
+              title: otherName,
+              subtitle: subtitle.isNotEmpty ? subtitle : null,
+              avatarUrl: otherAvatar,
+              timeText: timeText,
+              unreadCount: unread,
+              onTap: () => _openConversation(
+                conv,
+                otherId: otherId ?? other?['id']?.toString(),
+                otherName: otherName,
+                otherAvatar: otherAvatar,
+              ),
+              onLongPressStart: (details) =>
+                  _showConversationFocusMenu(details.globalPosition, conv),
+            ),
           ),
         );
       },

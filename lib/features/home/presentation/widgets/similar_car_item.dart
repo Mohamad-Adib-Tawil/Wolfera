@@ -8,7 +8,7 @@ import 'package:wolfera/features/home/presentation/widgets/similar_car_card_info
 class SimilarCarItem extends StatelessWidget {
   final Map<String, dynamic>? carData;
   final bool isFaviorateIcon;
-  
+
   const SimilarCarItem({
     super.key,
     this.carData,

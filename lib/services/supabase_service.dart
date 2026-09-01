@@ -10,9 +10,14 @@ import '../core/config/supabase_config.dart';
 import 'package:wolfera/core/config/env.dart';
 
 class SupabaseService {
+  static bool _initialized = false;
+
+  static bool get isInitialized => _initialized;
+
   static SupabaseClient get client => Supabase.instance.client;
 
   static Future<void> initialize() async {
+    if (_initialized) return;
     SupabaseConfig.ensureConfigured();
     final url = Env.hasSupabase ? Env.supabaseUrl : SupabaseConfig.supabaseUrl;
     final anon =
@@ -21,6 +26,7 @@ class SupabaseService {
       url: url,
       anonKey: anon,
     );
+    _initialized = true;
   }
 
   // Apple Sign In (iOS 13+) using native sheet + Supabase signInWithIdToken
@@ -258,8 +264,8 @@ class SupabaseService {
         .select('*')
         .eq('is_featured', true)
         .eq('approval_status', approvedApprovalStatus)
-        .inFilter('status', publicCarStatuses).order('created_at',
-            ascending: false);
+        .inFilter('status', publicCarStatuses)
+        .order('created_at', ascending: false);
     return (response as List).cast<Map<String, dynamic>>();
   }
 

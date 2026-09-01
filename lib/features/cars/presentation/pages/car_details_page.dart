@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get_it/get_it.dart';
@@ -51,6 +50,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           ? GetIt.I<SearchFilterService>()
           : SearchFilterService();
       final res = await svc.getCarWithOwner(carId);
+      if (!mounted) return;
       if (res != null && res.isNotEmpty && res['owner'] != null) {
         setState(() {
           _enrichedData = res;
@@ -63,9 +63,11 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       if (userId != null && userId.isNotEmpty) {
         final user = await SupabaseService.client
             .from('users')
-            .select('id, full_name, email, phone_number, location, city, country, is_dealer, dealer_name, rating, total_reviews')
+            .select(
+                'id, full_name, email, phone_number, location, city, country, is_dealer, dealer_name, rating, total_reviews')
             .eq('id', userId)
             .maybeSingle();
+        if (!mounted) return;
         if (user != null) {
           setState(() {
             _enrichedData = {
@@ -77,10 +79,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           return;
         }
       }
-    } catch (_) {
-      // ignore: avoid_print
-      print('⚠️ Failed to fetch owner for car $carId');
-    }
+    } catch (_) {}
     if (mounted && _loadingOwner) {
       setState(() {
         _loadingOwner = false;
@@ -92,68 +91,54 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   Widget build(BuildContext context) {
     // استخدم البيانات المُثرية عند توفرها لضمان ظهور اسم ورقم المالك حتى لو وصلتا متأخرًا
     final data = _enrichedData ?? widget.carData ?? {};
-    
-    // Debug info about the car (only in debug mode)
-    if (kDebugMode) {
-      print('🚘 ========== CAR DETAILS PAGE ==========');
-      print('🆔 Car ID: ${data['id']}');
-      print('📝 Title: ${data['title']}');
-      print('🏷️ Brand: ${data['brand']}');
-      print('🏷️ Model: ${data['model']}');
-      print('💰 Price: ${data['price']} ${data['currency']}');
-      print('📍 Location: ${data['location']}');
-      print('🛠️ Condition: ${data['condition']}');
-      print('🧩 Full data payload:');
-      data.forEach((key, value) {
-        if (value is List) {
-          print('   ▸ $key (${value.length} items): $value');
-        } else {
-          print('   ▸ $key: $value');
-        }
-      });
-    }
 
     // Extract all car data
-    final imageUrls = (data['image_urls'] as List?)?.map((e) => e.toString()).toList() ?? [];
+    final imageUrls =
+        (data['image_urls'] as List?)?.map((e) => e.toString()).toList() ?? [];
     final mainImage = data['main_image_url']?.toString();
-    final allImages = imageUrls.isNotEmpty ? imageUrls : (mainImage != null ? [mainImage] : <String>[]);
-    final safetyFeatures = (data['safety_features'] as List?)?.cast<String>() ?? [];
-    final interiorFeatures = (data['interior_features'] as List?)?.cast<String>() ?? [];
-    final exteriorFeatures = (data['exterior_features'] as List?)?.cast<String>() ?? [];
+    final allImages = imageUrls.isNotEmpty
+        ? imageUrls
+        : (mainImage != null ? [mainImage] : <String>[]);
+    final safetyFeatures =
+        (data['safety_features'] as List?)?.cast<String>() ?? [];
+    final interiorFeatures =
+        (data['interior_features'] as List?)?.cast<String>() ?? [];
+    final exteriorFeatures =
+        (data['exterior_features'] as List?)?.cast<String>() ?? [];
     final description = data['description']?.toString() ?? '';
-    
+
     final body = CenteredContent(
       child: SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          8.verticalSpace,
-          MoreImagesCarsList(images: allImages),
-          10.verticalSpace,
-          CarDetailsSection(carData: data),
-          FeaturesListView(
-            safetyFeatures: safetyFeatures,
-            interiorFeatures: interiorFeatures,
-            exteriorFeatures: exteriorFeatures,
-          ),
-          Padding(
-            padding: HWEdgeInsets.symmetric(horizontal: 11),
-            child:
-                CustomDivider(color: AppColors.whiteLess, thickness: 0.6.r),
-          ),
-          if (description.isNotEmpty)
-            CarDescription(description: description),
-          Padding(
-            padding:
-                HWEdgeInsets.only(left: 11, right: 11, top: 10, bottom: 5),
-            child:
-                CustomDivider(color: AppColors.whiteLess, thickness: 0.6.r),
-          ),
-          SellerSctionDetalis(carData: data),
-          SimilarCarsListView(currentCarData: data),
-        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            8.verticalSpace,
+            MoreImagesCarsList(images: allImages),
+            10.verticalSpace,
+            CarDetailsSection(carData: data),
+            FeaturesListView(
+              safetyFeatures: safetyFeatures,
+              interiorFeatures: interiorFeatures,
+              exteriorFeatures: exteriorFeatures,
+            ),
+            Padding(
+              padding: HWEdgeInsets.symmetric(horizontal: 11),
+              child:
+                  CustomDivider(color: AppColors.whiteLess, thickness: 0.6.r),
+            ),
+            if (description.isNotEmpty)
+              CarDescription(description: description),
+            Padding(
+              padding:
+                  HWEdgeInsets.only(left: 11, right: 11, top: 10, bottom: 5),
+              child:
+                  CustomDivider(color: AppColors.whiteLess, thickness: 0.6.r),
+            ),
+            SellerSctionDetalis(carData: data),
+            SimilarCarsListView(currentCarData: data),
+          ],
+        ),
       ),
-    ),
     );
 
     return Scaffold(
