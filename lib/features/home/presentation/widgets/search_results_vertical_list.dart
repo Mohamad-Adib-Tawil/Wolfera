@@ -8,6 +8,7 @@ import 'package:wolfera/core/constants/currencies.dart';
 import 'package:get_it/get_it.dart';
 import 'package:wolfera/features/app/domin/repositories/prefs_repository.dart';
 import 'package:wolfera/features/app/presentation/widgets/app_text.dart';
+import 'package:wolfera/features/home/presentation/widgets/car_card_skeleton.dart';
 import 'package:wolfera/features/home/presentation/widgets/car_mini_details_card_widget.dart';
 import 'package:wolfera/features/app/presentation/widgets/shimmer_loading.dart';
 import 'package:wolfera/features/search_and_filteration/presentation/manager/search_cubit/search_cubit.dart';
@@ -26,73 +27,6 @@ class SearchResultsVerticalList extends StatefulWidget {
   @override
   State<SearchResultsVerticalList> createState() =>
       _SearchResultsVerticalListState();
-}
-
-class _SkeletonCarMiniCard extends StatelessWidget {
-  const _SkeletonCarMiniCard({this.fullWidth = false});
-
-  final bool fullWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 215.h,
-      width: fullWidth ? double.infinity : 320.w,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: AppColors.greyStroke, width: 1.5.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // صورة السيارة (Placeholder)
-          Container(
-            height: 140.h,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: AppColors.greyStroke.withOpacity(0.3),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12.r),
-                topRight: Radius.circular(12.r),
-              ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _bar(width: fullWidth ? 180.w : 140.w, height: 12.h),
-                8.verticalSpace,
-                Row(
-                  children: [
-                    _bar(width: 80.w, height: 10.h),
-                    10.horizontalSpace,
-                    _bar(width: 60.w, height: 10.h),
-                    const Spacer(),
-                    _bar(width: 70.w, height: 12.h),
-                  ],
-                ),
-                8.verticalSpace,
-                _bar(width: 120.w, height: 10.h),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _bar({required double width, required double height}) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: AppColors.greyStroke.withOpacity(0.35),
-        borderRadius: BorderRadius.circular(6.r),
-      ),
-    );
-  }
 }
 
 class _SearchResultsVerticalListState extends State<SearchResultsVerticalList> {
@@ -127,7 +61,7 @@ class _SearchResultsVerticalListState extends State<SearchResultsVerticalList> {
                       ),
                       child: const ShimmerLoading(
                         isLoading: true,
-                        child: _SkeletonCarMiniCard(fullWidth: true),
+                        child: CarCardSkeleton(fullWidth: true),
                       ),
                     );
                   }),
@@ -173,7 +107,9 @@ class _SearchResultsVerticalListState extends State<SearchResultsVerticalList> {
                     12.w,
                     8.h,
                     12.w,
-                    widget.bottomPadding,
+                    state.isLoadingMore || state.loadMoreError != null
+                        ? 0
+                        : widget.bottomPadding,
                   ),
                   sliver: SliverList.builder(
                     itemCount: list.length,
@@ -330,21 +266,25 @@ class _SearchResultsVerticalListState extends State<SearchResultsVerticalList> {
                 ),
                 if (state.isLoadingMore || state.loadMoreError != null)
                   SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: 72.h,
-                      child: Center(
-                        child: state.isLoadingMore
-                            ? const SizedBox.square(
-                                dimension: 24,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : TextButton.icon(
-                                onPressed: widget.searchCubit.retryLoadMore,
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('Retry loading more'),
-                              ),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        12.w,
+                        12.h,
+                        12.w,
+                        widget.bottomPadding,
                       ),
+                      child: state.isLoadingMore
+                          ? const FadingCarCardSkeleton(fullWidth: true)
+                          : SizedBox(
+                              height: 72.h,
+                              child: Center(
+                                child: TextButton.icon(
+                                  onPressed: widget.searchCubit.retryLoadMore,
+                                  icon: const Icon(Icons.refresh),
+                                  label: const Text('Retry loading more'),
+                                ),
+                              ),
+                            ),
                     ),
                   ),
               ],

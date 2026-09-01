@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:wolfera/core/utils/responsive_padding.dart';
+import 'package:wolfera/features/home/presentation/widgets/car_card_skeleton.dart';
 import 'package:wolfera/features/home/presentation/widgets/car_mini_details_card_widget.dart';
 import 'package:wolfera/generated/assets.dart';
 import 'package:wolfera/core/utils/money_formatter.dart';
@@ -219,17 +221,21 @@ class _PaginationFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isLoading) {
+      return Padding(
+        padding: axis == Axis.horizontal
+            ? EdgeInsetsDirectional.only(start: 14.w, end: 14.w)
+            : EdgeInsets.symmetric(vertical: 12.h),
+        child: FadingCarCardSkeleton(fullWidth: axis == Axis.vertical),
+      );
+    }
+
     final child = Center(
-      child: isLoading
-          ? const SizedBox.square(
-              dimension: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : IconButton(
-              tooltip: 'Retry',
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-            ),
+      child: IconButton(
+        tooltip: 'Retry',
+        onPressed: onRetry,
+        icon: const Icon(Icons.refresh),
+      ),
     );
     return axis == Axis.horizontal
         ? SizedBox(width: 80, child: child)
