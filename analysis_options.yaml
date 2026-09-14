@@ -13,6 +13,13 @@ analyzer:
   errors:
     # Freezed intentionally places JsonKey metadata on factory parameters.
     invalid_annotation_target: ignore
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
 
 linter:
   # The lint rules applied to this project can be customized in the
